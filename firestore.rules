@@ -1,0 +1,1841 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+        (request.auth.token.email != null && request.auth.token.email.lower() == 'aschenakitassew69@gmail.com')
+      );
+    }
+
+    function isValidCategory(data) {
+      return data.keys().hasAll(['slug', 'name_en', 'commission_rate']) &&
+        data.keys().hasOnly(['id', 'slug', 'name_en', 'name_am', 'group_name', 'description', 'commission_rate']) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 64 &&
+        data.name_en is string && data.name_en.size() >= 2 && data.name_en.size() <= 100 &&
+        (!('name_am' in data) || (data.name_am is string && data.name_am.size() <= 120)) &&
+        (!('group_name' in data) || (data.group_name is string && data.group_name.size() <= 80)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 500)) &&
+        data.commission_rate is number && data.commission_rate >= 0 && data.commission_rate <= 0.5;
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['title', 'category_slug', 'price_etb', 'approval_status', 'seller_uid']) &&
+        data.keys().hasOnly([
+          'id', 'slug', 'title', 'title_am', 'brand', 'model', 'sku', 'category_slug', 'subcategory',
+          'price_etb', 'old_price_etb', 'wholesale_price_etb', 'moq', 'stock', 'condition', 'city',
+          'country', 'origin_type', 'image_url', 'images', 'specs', 'delivery_options', 'emoji', 'tag',
+          'description', 'description_am', 'is_featured', 'is_sponsored', 'is_digital',
+          'digital_delivery_note', 'affiliate_url', 'approval_status', 'seller_id', 'seller_uid',
+          'seller_name', 'seller_verified', 'seller_phone', 'views', 'sales_count', 'listing_type',
+          'negotiable', 'created_at', 'cloud_synced_at'
+        ]) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 160 &&
+        (!('title_am' in data) || (data.title_am is string && data.title_am.size() <= 180)) &&
+        data.category_slug is string && data.category_slug.size() >= 2 && data.category_slug.size() <= 64 &&
+        data.price_etb is number && data.price_etb > 0 &&
+        data.seller_uid is string && data.seller_uid.size() >= 1 && data.seller_uid.size() <= 128 &&
+        data.approval_status in ['approved', 'pending', 'rejected'] &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 4000)) &&
+        (!('description_am' in data) || (data.description_am is string && data.description_am.size() <= 4000)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 80)) &&
+        (!('origin_type' in data) || data.origin_type in ['local', 'global']) &&
+        (!('seller_name' in data) || (data.seller_name is string && data.seller_name.size() <= 120)) &&
+        (!('seller_verified' in data) || data.seller_verified is bool) &&
+        (!('is_featured' in data) || data.is_featured is bool) &&
+        (!('is_sponsored' in data) || data.is_sponsored is bool) &&
+        (!('images' in data) || (data.images is list && data.images.size() <= 10 && (data.images.size() == 0 || data.images[0] is string))) &&
+        (!('specs' in data) || (data.specs is list && data.specs.size() <= 20));
+    }
+
+    function isValidUser(data) {
+      return data.keys().hasAll(['uid', 'name', 'email', 'role', 'seller_verified', 'verification_status']) &&
+        data.keys().hasOnly([
+          'uid', 'id', 'name', 'email', 'role', 'phone', 'city', 'country',
+          'subscription_tier', 'seller_verified', 'verification_status', 'created_at', 'updated_at'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 120 &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160 &&
+        data.role in ['buyer', 'seller', 'admin'] &&
+        data.seller_verified is bool &&
+        data.verification_status in ['none', 'pending', 'verified', 'rejected'] &&
+        (!('phone' in data) || (data.phone is string && data.phone.size() <= 40)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80));
+    }
+
+    function isValidSellerProfile(data) {
+      return data.keys().hasAll(['uid', 'business_name', 'business_category', 'application_status', 'seller_verified']) &&
+        data.keys().hasOnly([
+          'uid', 'user_id', 'business_name', 'business_category', 'seller_description',
+          'city', 'address', 'logo_url', 'verification_docs', 'phone_verified',
+          'seller_verified', 'application_status', 'admin_notes', 'created_at', 'updated_at'
+        ]) &&
+        data.uid is string && data.uid.size() >= 1 && data.uid.size() <= 128 &&
+        data.business_name is string && data.business_name.size() >= 2 && data.business_name.size() <= 140 &&
+        data.business_category is string && data.business_category.size() >= 2 && data.business_category.size() <= 80 &&
+        data.application_status in ['pending', 'approved', 'rejected', 'suspended'] &&
+        data.seller_verified is bool &&
+        (!('phone_verified' in data) || data.phone_verified is bool) &&
+        (!('seller_description' in data) || (data.seller_description is string && data.seller_description.size() <= 2000)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('address' in data) || (data.address is string && data.address.size() <= 200)) &&
+        (!('verification_docs' in data) || (data.verification_docs is list && data.verification_docs.size() <= 10 && (data.verification_docs.size() == 0 || data.verification_docs[0] is string)));
+    }
+
+    function isValidOrder(data) {
+      return data.keys().hasAll(['order_number', 'buyer_uid', 'total_etb', 'order_status', 'payment_status', 'settlement_status']) &&
+        data.keys().hasOnly([
+          'order_number', 'buyer_uid', 'buyer_name', 'buyer_phone', 'buyer_email',
+          'delivery_city', 'delivery_country', 'delivery_address', 'total_etb',
+          'items', 'order_status', 'payment_status', 'settlement_status', 'created_at', 'updated_at'
+        ]) &&
+        data.order_number is string && data.order_number.size() >= 3 && data.order_number.size() <= 64 &&
+        data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128 &&
+        data.total_etb is number && data.total_etb >= 0 &&
+        data.order_status in ['placed', 'processing', 'shipped', 'delivered', 'disputed', 'cancelled'] &&
+        data.payment_status in ['pending_verification', 'cod_pending', 'paid', 'rejected', 'refunded'] &&
+        data.settlement_status in ['pending_verification', 'held', 'released', 'refunded'] &&
+        (!('items' in data) || (data.items is list && data.items.size() > 0 && data.items.size() <= 50));
+    }
+
+    function isValidSellerOrder(data) {
+      return data.keys().hasAll(['seller_order_number', 'seller_uid', 'fulfillment_status']) &&
+        data.keys().hasOnly(['seller_order_number', 'seller_uid', 'buyer_uid', 'fulfillment_status', 'net_seller_etb', 'updated_at']) &&
+        data.seller_order_number is string && data.seller_order_number.size() <= 64 &&
+        data.seller_uid is string && data.seller_uid.size() <= 128 &&
+        data.fulfillment_status in ['pending_acceptance', 'accepted', 'processing', 'shipped', 'delivered', 'cancelled', 'refunded'];
+    }
+
+    function isValidChatThread(data) {
+      return data.keys().hasAll(['buyer_uid', 'seller_uid', 'product_id']) &&
+        data.keys().hasOnly(['buyer_uid', 'seller_uid', 'product_id', 'last_message_preview', 'updated_at']) &&
+        data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128 &&
+        data.seller_uid is string && data.seller_uid.size() >= 1 && data.seller_uid.size() <= 128 &&
+        data.buyer_uid != data.seller_uid &&
+        data.product_id is number;
+    }
+
+    function isValidChatMessage(data) {
+      return data.keys().hasAll(['sender_uid', 'body', 'message_type']) &&
+        data.keys().hasOnly(['sender_uid', 'body', 'message_type', 'offer_price_etb', 'created_at']) &&
+        data.sender_uid is string && data.sender_uid.size() >= 1 && data.sender_uid.size() <= 128 &&
+        data.body is string && data.body.size() >= 1 && data.body.size() <= 1000 &&
+        data.message_type in ['text', 'offer', 'offer_accepted', 'offer_declined'];
+    }
+
+    function isValidInquiry(data) {
+      return data.keys().hasAll(['buyer_uid', 'product_id', 'message']) &&
+        data.keys().hasOnly(['buyer_uid', 'seller_uid', 'product_id', 'buyer_name', 'buyer_contact', 'message', 'status', 'created_at']) &&
+        data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128 &&
+        data.product_id is number &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 1500;
+    }
+
+    function isValidSellerLead(data) {
+      return data.keys().hasAll(['buyer_uid', 'channel']) &&
+        data.keys().hasOnly(['buyer_uid', 'seller_uid', 'product_id', 'channel', 'created_at']) &&
+        data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128 &&
+        data.channel in ['call', 'email', 'whatsapp', 'chat'];
+    }
+
+    function isValidRfq(data) {
+      return data.keys().hasAll(['buyer_uid', 'company_name', 'quantity', 'status']) &&
+        data.keys().hasOnly(['buyer_uid', 'seller_uid', 'product_id', 'company_name', 'quantity', 'target_price_etb', 'destination_country', 'status', 'created_at']) &&
+        data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128 &&
+        data.company_name is string && data.company_name.size() >= 2 && data.company_name.size() <= 140 &&
+        data.quantity is number && data.quantity >= 1 &&
+        data.status in ['open', 'quoted', 'accepted'];
+    }
+
+    function isValidAdminRecord(data) {
+      return data.keys().hasAll(['email']) &&
+        data.keys().hasOnly(['email', 'created_at']) &&
+        data.email is string && data.email.size() >= 3 && data.email.size() <= 160;
+    }
+
+    function isValidPlatformSetting(data) {
+      return data.keys().hasAll(['key', 'value']) &&
+        data.keys().hasOnly(['key', 'value']) &&
+        data.key is string && data.key.size() >= 1 && data.key.size() <= 64 &&
+        data.value is string && data.value.size() <= 256;
+    }
+
+    function isValidAnalyticsDaily(data) {
+      return data.keys().hasAll(['date_key', 'unique_visitors', 'total_sessions', 'page_views', 'confirmed_revenue_etb']) &&
+        data.keys().hasOnly([
+          'date_key', 'unique_visitors', 'total_sessions', 'page_views',
+          'searches_count', 'enquiries_count', 'confirmed_orders', 'confirmed_revenue_etb',
+          'top_searches_json', 'top_cities_json', 'top_sources_json', 'updated_at'
+        ]) &&
+        isValidId(data.date_key) &&
+        data.date_key.size() >= 4 && data.date_key.size() <= 32 &&
+        data.unique_visitors is number && data.unique_visitors >= 0 &&
+        data.total_sessions is number && data.total_sessions >= 0 &&
+        data.page_views is number && data.page_views >= 0 &&
+        data.confirmed_revenue_etb is number && data.confirmed_revenue_etb >= 0 &&
+        (!('searches_count' in data) || (data.searches_count is number && data.searches_count >= 0)) &&
+        (!('enquiries_count' in data) || (data.enquiries_count is number && data.enquiries_count >= 0)) &&
+        (!('confirmed_orders' in data) || (data.confirmed_orders is number && data.confirmed_orders >= 0)) &&
+        (!('top_searches_json' in data) || (data.top_searches_json is string && data.top_searches_json.size() <= 4000)) &&
+        (!('top_cities_json' in data) || (data.top_cities_json is string && data.top_cities_json.size() <= 2000)) &&
+        (!('top_sources_json' in data) || (data.top_sources_json is string && data.top_sources_json.size() <= 2000)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidAnalyticsPolicy(data) {
+      return data.keys().hasAll(['retention_days', 'ga4_enabled', 'dedupe_window_sec']) &&
+        data.keys().hasOnly(['retention_days', 'ga4_enabled', 'dedupe_window_sec', 'updated_by_uid', 'updated_at']) &&
+        data.retention_days is number && data.retention_days >= 7 && data.retention_days <= 365 &&
+        data.ga4_enabled is bool &&
+        data.dedupe_window_sec is number && data.dedupe_window_sec >= 1 && data.dedupe_window_sec <= 300 &&
+        (!('updated_by_uid' in data) || (data.updated_by_uid is string && data.updated_by_uid.size() <= 128)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidDiscoveryItem(data) {
+      return data.keys().hasAll(['doc_id', 'slug', 'department_slug', 'title', 'source_name', 'source_url', 'listing_type', 'status']) &&
+        data.keys().hasOnly([
+          'doc_id', 'slug', 'department_slug', 'department_name', 'category_slug', 'title', 'title_am',
+          'description', 'image_url', 'price_etb', 'price_display', 'seller_name', 'source_name',
+          'source_domain', 'source_url', 'location', 'listing_type', 'source_verified', 'status',
+          'click_count', 'discovered_at', 'last_verified_at'
+        ]) &&
+        isValidId(data.doc_id) &&
+        data.slug is string && data.slug.size() >= 2 && data.slug.size() <= 140 &&
+        data.department_slug is string && data.department_slug.size() >= 2 && data.department_slug.size() <= 64 &&
+        (!('department_name' in data) || (data.department_name is string && data.department_name.size() <= 80)) &&
+        (!('category_slug' in data) || (data.category_slug is string && data.category_slug.size() <= 64)) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        (!('title_am' in data) || (data.title_am is string && data.title_am.size() <= 220)) &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2000)) &&
+        (!('image_url' in data) || (data.image_url is string && data.image_url.size() <= 1000)) &&
+        (!('price_etb' in data) || data.price_etb == null || (data.price_etb is number && data.price_etb >= 0)) &&
+        (!('price_display' in data) || (data.price_display is string && data.price_display.size() <= 80)) &&
+        (!('seller_name' in data) || (data.seller_name is string && data.seller_name.size() <= 120)) &&
+        data.source_name is string && data.source_name.size() >= 1 && data.source_name.size() <= 120 &&
+        (!('source_domain' in data) || (data.source_domain is string && data.source_domain.size() <= 120)) &&
+        data.source_url is string && data.source_url.size() >= 10 && data.source_url.size() <= 1000 &&
+        data.source_url.matches('^https?://.*') &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 100)) &&
+        data.listing_type in ['physical', 'digital', 'service'] &&
+        (!('source_verified' in data) || data.source_verified is bool) &&
+        data.status in ['pending_review', 'approved', 'rejected', 'duplicate', 'expired'] &&
+        (!('click_count' in data) || (data.click_count is number && data.click_count >= 0)) &&
+        (!('discovered_at' in data) || (data.discovered_at is string && data.discovered_at.size() <= 64)) &&
+        (!('last_verified_at' in data) || (data.last_verified_at is string && data.last_verified_at.size() <= 64));
+    }
+
+    function isValidDiscoveryRun(data) {
+      return data.keys().hasAll(['run_id', 'status', 'trigger_type', 'sources_checked', 'items_verified']) &&
+        data.keys().hasOnly([
+          'run_id', 'status', 'trigger_type', 'sources_checked', 'items_found', 'items_verified',
+          'duplicates_skipped', 'expired_removed', 'failed_jobs', 'started_at', 'finished_at'
+        ]) &&
+        isValidId(data.run_id) &&
+        data.status in ['running', 'completed', 'failed', 'paused'] &&
+        data.trigger_type in ['scheduled', 'manual'] &&
+        data.sources_checked is number && data.sources_checked >= 0 &&
+        data.items_verified is number && data.items_verified >= 0 &&
+        (!('items_found' in data) || (data.items_found is number && data.items_found >= 0)) &&
+        (!('duplicates_skipped' in data) || (data.duplicates_skipped is number && data.duplicates_skipped >= 0)) &&
+        (!('expired_removed' in data) || (data.expired_removed is number && data.expired_removed >= 0)) &&
+        (!('failed_jobs' in data) || (data.failed_jobs is number && data.failed_jobs >= 0)) &&
+        (!('started_at' in data) || (data.started_at is string && data.started_at.size() <= 64)) &&
+        (!('finished_at' in data) || (data.finished_at is string && data.finished_at.size() <= 64));
+    }
+
+    function isValidDiscoverySource(data) {
+      return data.keys().hasAll(['source_id', 'name', 'domain', 'robots_status', 'enabled']) &&
+        data.keys().hasOnly([
+          'source_id', 'name', 'domain', 'country', 'robots_status', 'enabled',
+          'total_checked', 'total_verified', 'last_checked_at'
+        ]) &&
+        isValidId(data.source_id) &&
+        data.name is string && data.name.size() >= 2 && data.name.size() <= 120 &&
+        data.domain is string && data.domain.size() >= 3 && data.domain.size() <= 120 &&
+        (!('country' in data) || (data.country is string && data.country.size() <= 80)) &&
+        data.robots_status in ['allowed', 'disallowed', 'unchecked', 'error'] &&
+        data.enabled is bool &&
+        (!('total_checked' in data) || (data.total_checked is number && data.total_checked >= 0)) &&
+        (!('total_verified' in data) || (data.total_verified is number && data.total_verified >= 0)) &&
+        (!('last_checked_at' in data) || (data.last_checked_at is string && data.last_checked_at.size() <= 64));
+    }
+
+    function isValidDiscoveryApproval(data) {
+      return data.keys().hasAll(['approval_id', 'item_doc_id', 'action', 'new_status', 'admin_uid']) &&
+        data.keys().hasOnly(['approval_id', 'item_doc_id', 'action', 'new_status', 'admin_uid', 'created_at']) &&
+        isValidId(data.approval_id) &&
+        isValidId(data.item_doc_id) &&
+        data.action in ['approve', 'reject', 'duplicate', 'verify_seller', 'invite_seller', 'expire'] &&
+        data.new_status in ['pending_review', 'approved', 'rejected', 'duplicate', 'expired'] &&
+        data.admin_uid is string && data.admin_uid.size() >= 1 && data.admin_uid.size() <= 128 &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidDiscoveryAnalytic(data) {
+      return data.keys().hasAll(['metric_id', 'total_today', 'approved_count', 'updated_at']) &&
+        data.keys().hasOnly([
+          'metric_id', 'total_today', 'pending_count', 'approved_count', 'duplicate_count',
+          'expired_count', 'category_counts_json', 'top_clicked_json', 'updated_at'
+        ]) &&
+        isValidId(data.metric_id) &&
+        data.total_today is number && data.total_today >= 0 &&
+        data.approved_count is number && data.approved_count >= 0 &&
+        (!('pending_count' in data) || (data.pending_count is number && data.pending_count >= 0)) &&
+        (!('duplicate_count' in data) || (data.duplicate_count is number && data.duplicate_count >= 0)) &&
+        (!('expired_count' in data) || (data.expired_count is number && data.expired_count >= 0)) &&
+        (!('category_counts_json' in data) || (data.category_counts_json is string && data.category_counts_json.size() <= 4000)) &&
+        (!('top_clicked_json' in data) || (data.top_clicked_json is string && data.top_clicked_json.size() <= 4000)) &&
+        data.updated_at is string && data.updated_at.size() <= 64;
+    }
+
+    function isValidAiCommandAgent(data) {
+      return data.keys().hasAll(['agent_key', 'permission_mode', 'enabled', 'last_status']) &&
+        data.keys().hasOnly([
+          'agent_key', 'permission_mode', 'enabled', 'daily_budget_usd',
+          'cache_ttl_minutes', 'total_runs', 'last_run_at', 'last_status'
+        ]) &&
+        data.agent_key in [
+          'product_radar', 'buyer_request', 'seller_acquisition', 'seo_traffic', 'marketing', 'sales', 'revenue',
+          'market_scout', 'product_intelligence', 'product_import', 'seo_domination', 'traffic_generation',
+          'customer_intelligence', 'price_intelligence', 'content_creator', 'revenue_optimization',
+          'customer_support', 'executive_director'
+        ] &&
+        data.permission_mode in ['READ', 'PROPOSE', 'EXECUTE'] &&
+        data.enabled is bool &&
+        data.last_status in ['idle', 'running', 'ok', 'error', 'paused'] &&
+        (!('daily_budget_usd' in data) || (data.daily_budget_usd is number && data.daily_budget_usd >= 0)) &&
+        (!('cache_ttl_minutes' in data) || (data.cache_ttl_minutes is number && data.cache_ttl_minutes >= 0)) &&
+        (!('total_runs' in data) || (data.total_runs is number && data.total_runs >= 0)) &&
+        (!('last_run_at' in data) || (data.last_run_at is string && data.last_run_at.size() <= 64));
+    }
+
+    function isValidAiCommandProposal(data) {
+      return data.keys().hasAll(['proposal_id', 'agent_key', 'approval_type', 'requires_human_approval', 'title', 'status']) &&
+        data.keys().hasOnly([
+          'proposal_id', 'agent_key', 'approval_type', 'requires_human_approval',
+          'title', 'summary', 'status', 'created_at'
+        ]) &&
+        isValidId(data.proposal_id) &&
+        data.agent_key in [
+          'product_radar', 'buyer_request', 'seller_acquisition', 'seo_traffic', 'marketing', 'sales', 'revenue',
+          'market_scout', 'product_intelligence', 'product_import', 'seo_domination', 'traffic_generation',
+          'customer_intelligence', 'price_intelligence', 'content_creator', 'revenue_optimization',
+          'customer_support', 'executive_director'
+        ] &&
+        data.approval_type in ['standard', 'financial_transaction', 'supplier_contract', 'refund', 'publish_unverified_product', 'payment_settings_change'] &&
+        data.requires_human_approval is bool &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 1000)) &&
+        data.status in ['pending', 'approved', 'rejected', 'executed'] &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidAiCommandTask(data) {
+      return data.keys().hasAll(['task_id', 'agent_key', 'title', 'status']) &&
+        data.keys().hasOnly([
+          'task_id', 'agent_key', 'title', 'status', 'priority',
+          'attempts', 'result_summary', 'error_message', 'scheduled_for', 'created_at'
+        ]) &&
+        isValidId(data.task_id) &&
+        data.agent_key in [
+          'product_radar', 'buyer_request', 'seller_acquisition', 'seo_traffic', 'marketing', 'sales', 'revenue',
+          'market_scout', 'product_intelligence', 'product_import', 'seo_domination', 'traffic_generation',
+          'customer_intelligence', 'price_intelligence', 'content_creator', 'revenue_optimization',
+          'customer_support', 'executive_director'
+        ] &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 200 &&
+        data.status in ['pending', 'running', 'completed', 'failed'] &&
+        (!('priority' in data) || (data.priority is number && data.priority >= 1 && data.priority <= 10)) &&
+        (!('attempts' in data) || (data.attempts is number && data.attempts >= 0)) &&
+        (!('result_summary' in data) || (data.result_summary is string && data.result_summary.size() <= 1000)) &&
+        (!('error_message' in data) || (data.error_message is string && data.error_message.size() <= 1000)) &&
+        (!('scheduled_for' in data) || (data.scheduled_for is string && data.scheduled_for.size() <= 64)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidAiCommandDailyReport(data) {
+      return data.keys().hasAll(['report_id', 'report_date', 'tasks_completed', 'verified_revenue_etb']) &&
+        data.keys().hasOnly([
+          'report_id', 'report_date', 'summary_en', 'summary_am',
+          'tasks_completed', 'tasks_failed', 'verified_revenue_etb', 'ai_cost_usd', 'created_at'
+        ]) &&
+        isValidId(data.report_id) &&
+        data.report_date is string && data.report_date.size() >= 8 && data.report_date.size() <= 32 &&
+        data.tasks_completed is number && data.tasks_completed >= 0 &&
+        (!('tasks_failed' in data) || (data.tasks_failed is number && data.tasks_failed >= 0)) &&
+        data.verified_revenue_etb is number &&
+        (!('ai_cost_usd' in data) || (data.ai_cost_usd is number && data.ai_cost_usd >= 0)) &&
+        (!('summary_en' in data) || (data.summary_en is string && data.summary_en.size() <= 2000)) &&
+        (!('summary_am' in data) || (data.summary_am is string && data.summary_am.size() <= 2000)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidAiCommandBuyerRequest(data) {
+      return data.keys().hasAll(['request_id', 'buyer_uid', 'product_query', 'quantity', 'consent_granted', 'status']) &&
+        data.keys().hasOnly([
+          'request_id', 'buyer_uid', 'product_query', 'category_slug', 'city',
+          'quantity', 'max_budget_etb', 'consent_granted', 'status', 'created_at'
+        ]) &&
+        isValidId(data.request_id) &&
+        data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128 &&
+        data.product_query is string && data.product_query.size() >= 2 && data.product_query.size() <= 200 &&
+        (!('category_slug' in data) || (data.category_slug is string && data.category_slug.size() <= 64)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        data.quantity is number && data.quantity >= 1 &&
+        (!('max_budget_etb' in data) || data.max_budget_etb == null || (data.max_budget_etb is number && data.max_budget_etb >= 0)) &&
+        data.consent_granted is bool &&
+        data.status in ['open', 'matched', 'quoted', 'completed', 'cancelled'] &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidAiCommandLog(data) {
+      return data.keys().hasAll(['log_id', 'agent_key', 'permission_mode', 'action', 'status']) &&
+        data.keys().hasOnly(['log_id', 'agent_key', 'permission_mode', 'action', 'status', 'cost_usd', 'created_at']) &&
+        isValidId(data.log_id) &&
+        data.agent_key is string && data.agent_key.size() >= 2 && data.agent_key.size() <= 64 &&
+        data.permission_mode in ['READ', 'PROPOSE', 'EXECUTE'] &&
+        data.action is string && data.action.size() >= 2 && data.action.size() <= 160 &&
+        data.status in ['ok', 'blocked', 'error'] &&
+        (!('cost_usd' in data) || (data.cost_usd is number && data.cost_usd >= 0)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidMoneyHunterOffer(data) {
+      return data.keys().hasAll(['offer_id', 'model_name', 'source_url', 'availability_verified', 'status']) &&
+        data.keys().hasOnly([
+          'offer_id', 'model_name', 'category', 'price_etb', 'price_display', 'condition',
+          'city', 'seller_name', 'source_url', 'availability_verified', 'commission_rate',
+          'status', 'created_at'
+        ]) &&
+        isValidId(data.offer_id) &&
+        data.model_name is string && data.model_name.size() >= 2 && data.model_name.size() <= 180 &&
+        (!('category' in data) || (data.category is string && data.category.size() <= 64)) &&
+        (!('price_etb' in data) || data.price_etb == null || (data.price_etb is number && data.price_etb >= 0)) &&
+        (!('price_display' in data) || (data.price_display is string && data.price_display.size() <= 80)) &&
+        (!('condition' in data) || data.condition in ['new', 'used', 'refurbished', 'unknown']) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('seller_name' in data) || (data.seller_name is string && data.seller_name.size() <= 120)) &&
+        data.source_url is string && data.source_url.size() >= 10 && data.source_url.size() <= 1000 &&
+        data.source_url.matches('^https?://.*') &&
+        data.availability_verified is bool &&
+        (!('commission_rate' in data) || data.commission_rate == null || (data.commission_rate is number && data.commission_rate >= 0 && data.commission_rate <= 0.5)) &&
+        data.status in ['discovered', 'verified', 'approved', 'paused', 'expired'] &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidMoneyHunterSeller(data) {
+      return data.keys().hasAll(['seller_id', 'business_name', 'partnership_status']) &&
+        data.keys().hasOnly([
+          'seller_id', 'business_name', 'city', 'source_url',
+          'partnership_status', 'agreed_commission_rate', 'created_at'
+        ]) &&
+        isValidId(data.seller_id) &&
+        data.business_name is string && data.business_name.size() >= 2 && data.business_name.size() <= 160 &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('source_url' in data) || (data.source_url is string && data.source_url.size() <= 1000)) &&
+        data.partnership_status in ['discovered', 'invitation_pending_approval', 'approved_to_invite', 'invited', 'partner_agreed', 'declined'] &&
+        (!('agreed_commission_rate' in data) || data.agreed_commission_rate == null || (data.agreed_commission_rate is number && data.agreed_commission_rate >= 0 && data.agreed_commission_rate <= 0.5)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidMoneyHunterBuyer(data) {
+      return data.keys().hasAll(['buyer_id', 'preferred_model', 'budget_etb', 'consent_granted', 'status']) &&
+        data.keys().hasOnly([
+          'buyer_id', 'buyer_uid', 'preferred_model', 'budget_etb',
+          'city', 'consent_granted', 'status', 'created_at'
+        ]) &&
+        isValidId(data.buyer_id) &&
+        (!('buyer_uid' in data) || (data.buyer_uid is string && data.buyer_uid.size() >= 1 && data.buyer_uid.size() <= 128)) &&
+        data.preferred_model is string && data.preferred_model.size() >= 2 && data.preferred_model.size() <= 160 &&
+        data.budget_etb is number && data.budget_etb >= 0 &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        data.consent_granted is bool &&
+        data.status in ['new', 'matched', 'intro_pending_approval', 'connected', 'sale_confirmed', 'closed'] &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidMoneyHunterCommission(data) {
+      return data.keys().hasAll(['commission_id', 'sale_amount_etb', 'commission_etb', 'status']) &&
+        data.keys().hasOnly([
+          'commission_id', 'offer_id', 'sale_amount_etb', 'commission_etb', 'status', 'created_at'
+        ]) &&
+        isValidId(data.commission_id) &&
+        (!('offer_id' in data) || (data.offer_id is string && data.offer_id.size() <= 128)) &&
+        data.sale_amount_etb is number && data.sale_amount_etb >= 0 &&
+        data.commission_etb is number && data.commission_etb >= 0 &&
+        data.status in ['pending_sale_approval', 'sale_confirmed', 'commission_received', 'cancelled'] &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidMoneyHunterLog(data) {
+      return data.keys().hasAll(['log_id', 'event_type', 'status', 'message']) &&
+        data.keys().hasOnly(['log_id', 'event_type', 'status', 'message', 'created_at']) &&
+        isValidId(data.log_id) &&
+        data.event_type is string && data.event_type.size() >= 2 && data.event_type.size() <= 64 &&
+        data.status in ['ok', 'warning', 'error'] &&
+        data.message is string && data.message.size() >= 2 && data.message.size() <= 500 &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidMoneyBridgeRequest(data) {
+      return data.keys().hasAll([
+        'request_uid', 'product_or_service', 'country', 'delivery_destination',
+        'budget_currency', 'quantity', 'contact_info', 'pipeline_stage', 'consent_granted', 'created_at'
+      ]) &&
+        data.keys().hasOnly([
+          'request_uid', 'buyer_uid', 'product_or_service', 'description', 'country',
+          'delivery_destination', 'budget_amount', 'budget_currency', 'quantity',
+          'preferred_delivery_date', 'contact_info', 'language', 'attachment_url',
+          'pipeline_stage', 'consent_granted', 'created_at'
+        ]) &&
+        isValidId(data.request_uid) &&
+        data.request_uid.size() >= 4 && data.request_uid.size() <= 64 &&
+        (!('buyer_uid' in data) || (data.buyer_uid is string && data.buyer_uid.size() <= 128)) &&
+        data.product_or_service is string && data.product_or_service.size() >= 2 && data.product_or_service.size() <= 240 &&
+        (!('description' in data) || (data.description is string && data.description.size() <= 2500)) &&
+        data.country is string && data.country.size() >= 2 && data.country.size() <= 80 &&
+        data.delivery_destination is string && data.delivery_destination.size() >= 2 && data.delivery_destination.size() <= 160 &&
+        (!('budget_amount' in data) || (data.budget_amount is number && data.budget_amount >= 0)) &&
+        data.budget_currency in ['ETB', 'USD', 'EUR'] &&
+        data.quantity is int && data.quantity >= 1 &&
+        (!('preferred_delivery_date' in data) || (data.preferred_delivery_date is string && data.preferred_delivery_date.size() <= 40)) &&
+        data.contact_info is string && data.contact_info.size() >= 3 && data.contact_info.size() <= 160 &&
+        (!('language' in data) || data.language in ['en', 'am']) &&
+        (!('attachment_url' in data) || (data.attachment_url is string && data.attachment_url.size() <= 1000)) &&
+        data.pipeline_stage in [
+          'NEW REQUEST', 'RESEARCHING', 'SUPPLIERS DISCOVERED', 'OFFERS COMPARED',
+          'BUYER MATCHED', 'SELLER CONTACTED WITH APPROVAL', 'COMMISSION AGREEMENT',
+          'BUYER CONFIRMATION', 'TRANSACTION IN PROGRESS', 'PAYMENT VERIFIED',
+          'COMMISSION RECEIVED', 'COMPLETED'
+        ] &&
+        data.consent_granted is bool &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidMoneyBridgeSupplier(data) {
+      return data.keys().hasAll(['supplier_uid', 'request_uid', 'supplier_name', 'verification_status', 'retrieved_at']) &&
+        data.keys().hasOnly([
+          'supplier_uid', 'request_uid', 'supplier_name', 'source_url', 'retrieved_at',
+          'location', 'unit_price_etb', 'shipping_etb', 'moq', 'verification_status',
+          'source_confidence', 'approved_for_contact'
+        ]) &&
+        isValidId(data.supplier_uid) && data.supplier_uid.size() >= 3 && data.supplier_uid.size() <= 64 &&
+        data.request_uid is string && data.request_uid.size() >= 3 && data.request_uid.size() <= 64 &&
+        data.supplier_name is string && data.supplier_name.size() >= 2 && data.supplier_name.size() <= 200 &&
+        (!('source_url' in data) || (data.source_url is string && data.source_url.size() <= 1000)) &&
+        data.retrieved_at is string && data.retrieved_at.size() <= 64 &&
+        (!('location' in data) || (data.location is string && data.location.size() <= 120)) &&
+        (!('unit_price_etb' in data) || (data.unit_price_etb is number && data.unit_price_etb >= 0)) &&
+        (!('shipping_etb' in data) || (data.shipping_etb is number && data.shipping_etb >= 0)) &&
+        (!('moq' in data) || (data.moq is int && data.moq >= 1)) &&
+        data.verification_status in ['verified_marketplace', 'public_web_unverified', 'duplicate_flagged', 'suspicious_flagged'] &&
+        (!('source_confidence' in data) || (data.source_confidence is number && data.source_confidence >= 0 && data.source_confidence <= 100)) &&
+        (!('approved_for_contact' in data) || data.approved_for_contact is bool);
+    }
+
+    function isValidMoneyBridgeOpportunity(data) {
+      return data.keys().hasAll(['opp_uid', 'title', 'risk_tier', 'priority_score', 'human_approved', 'created_at']) &&
+        data.keys().hasOnly([
+          'opp_uid', 'request_uid', 'title', 'risk_tier', 'priority_score',
+          'buyer_budget_etb', 'supplier_price_etb', 'potential_commission_etb',
+          'estimated_net_proceeds_etb', 'pipeline_stage', 'human_approved', 'created_at'
+        ]) &&
+        isValidId(data.opp_uid) && data.opp_uid.size() >= 3 && data.opp_uid.size() <= 64 &&
+        (!('request_uid' in data) || (data.request_uid is string && data.request_uid.size() <= 64)) &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 240 &&
+        data.risk_tier in ['low', 'medium', 'high', 'verify'] &&
+        data.priority_score is number && data.priority_score >= 0 && data.priority_score <= 100 &&
+        (!('buyer_budget_etb' in data) || (data.buyer_budget_etb is number && data.buyer_budget_etb >= 0)) &&
+        (!('supplier_price_etb' in data) || (data.supplier_price_etb is number && data.supplier_price_etb >= 0)) &&
+        (!('potential_commission_etb' in data) || (data.potential_commission_etb is number && data.potential_commission_etb >= 0)) &&
+        (!('estimated_net_proceeds_etb' in data) || data.estimated_net_proceeds_etb is number) &&
+        (!('pipeline_stage' in data) || (data.pipeline_stage is string && data.pipeline_stage.size() <= 64)) &&
+        data.human_approved is bool &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidOpsAgent(data) {
+      return data.keys().hasAll(['agent_key', 'display_name', 'status', 'runs_today', 'errors_today']) &&
+        data.keys().hasOnly([
+          'agent_key', 'display_name', 'status', 'runs_today', 'errors_today', 'last_run_at', 'last_summary'
+        ]) &&
+        isValidId(data.agent_key) && data.agent_key.size() >= 2 && data.agent_key.size() <= 64 &&
+        data.display_name is string && data.display_name.size() >= 2 && data.display_name.size() <= 120 &&
+        data.status in ['live', 'paused', 'stopped', 'error', 'standby'] &&
+        data.runs_today is int && data.runs_today >= 0 &&
+        data.errors_today is int && data.errors_today >= 0 &&
+        (!('last_run_at' in data) || (data.last_run_at is string && data.last_run_at.size() <= 64)) &&
+        (!('last_summary' in data) || (data.last_summary is string && data.last_summary.size() <= 1000));
+    }
+
+    function isValidOpsActivityLog(data) {
+      return data.keys().hasAll(['log_uid', 'agent_key', 'task_name', 'execution_status', 'created_at']) &&
+        data.keys().hasOnly([
+          'log_uid', 'agent_key', 'agent_name', 'task_name', 'data_source',
+          'execution_status', 'result_summary', 'failure_reason', 'created_at'
+        ]) &&
+        isValidId(data.log_uid) && data.log_uid.size() >= 2 && data.log_uid.size() <= 64 &&
+        data.agent_key is string && data.agent_key.size() >= 2 && data.agent_key.size() <= 64 &&
+        (!('agent_name' in data) || (data.agent_name is string && data.agent_name.size() <= 120)) &&
+        data.task_name is string && data.task_name.size() >= 2 && data.task_name.size() <= 200 &&
+        (!('data_source' in data) || (data.data_source is string && data.data_source.size() <= 160)) &&
+        data.execution_status in ['ok', 'warning', 'error', 'skipped', 'awaiting_approval'] &&
+        (!('result_summary' in data) || (data.result_summary is string && data.result_summary.size() <= 1000)) &&
+        (!('failure_reason' in data) || (data.failure_reason is string && data.failure_reason.size() <= 500)) &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidAuthoritativeRevenueEntry(data) {
+      return data.keys().hasAll(['ledger_uid', 'channel_code', 'source_reference', 'stage', 'amount_etb', 'created_at']) &&
+        data.keys().hasOnly([
+          'ledger_uid', 'channel_code', 'source_reference', 'stage', 'amount_etb',
+          'payment_gateway', 'payment_reference', 'verified_by', 'created_at'
+        ]) &&
+        isValidId(data.ledger_uid) && data.ledger_uid.size() >= 3 && data.ledger_uid.size() <= 64 &&
+        data.channel_code in ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J'] &&
+        data.source_reference is string && data.source_reference.size() >= 2 && data.source_reference.size() <= 160 &&
+        data.stage in [
+          'forecast', 'pending_commission', 'negotiated_deal', 'invoice_issued',
+          'confirmed_payment', 'withdrawable_balance'
+        ] &&
+        data.amount_etb is number && data.amount_etb >= 0 &&
+        (!('payment_gateway' in data) || (data.payment_gateway is string && data.payment_gateway.size() <= 64)) &&
+        (!('payment_reference' in data) || (data.payment_reference is string && data.payment_reference.size() <= 128)) &&
+        (!('verified_by' in data) || (data.verified_by is string && data.verified_by.size() <= 128)) &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidFirstMoneyPartner(data) {
+      return data.keys().hasAll([
+        'partner_uid', 'business_name', 'referral_code', 'agreed_commission_pct', 'partnership_status', 'created_at'
+      ]) &&
+        data.keys().hasOnly([
+          'partner_uid', 'business_name', 'city', 'product_scope', 'referral_code',
+          'agreed_commission_pct', 'commission_payer', 'partnership_status', 'created_at'
+        ]) &&
+        isValidId(data.partner_uid) && data.partner_uid.size() >= 3 && data.partner_uid.size() <= 64 &&
+        data.business_name is string && data.business_name.size() >= 2 && data.business_name.size() <= 140 &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        (!('product_scope' in data) || (data.product_scope is string && data.product_scope.size() <= 300)) &&
+        data.referral_code is string && data.referral_code.size() >= 3 && data.referral_code.size() <= 64 &&
+        data.agreed_commission_pct is number && data.agreed_commission_pct >= 0.5 && data.agreed_commission_pct <= 25 &&
+        (!('commission_payer' in data) || (data.commission_payer is string && data.commission_payer.size() <= 60)) &&
+        data.partnership_status in ['draft_pending_approval', 'approved_to_invite', 'partner_signed', 'declined'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidShareableOpportunity(data) {
+      return data.keys().hasAll([
+        'opp_slug', 'opp_uid', 'title_en', 'supplier_name', 'price_etb', 'status', 'created_at'
+      ]) &&
+        data.keys().hasOnly([
+          'opp_slug', 'opp_uid', 'title_en', 'title_am', 'supplier_name', 'supplier_city',
+          'supplier_verified', 'price_etb', 'referral_code', 'commercial_terms', 'status', 'created_at'
+        ]) &&
+        data.opp_slug is string && data.opp_slug.size() >= 3 && data.opp_slug.size() <= 80 &&
+        data.opp_slug.matches('^[a-z0-9\\-]+$') &&
+        data.opp_uid is string && data.opp_uid.size() >= 3 && data.opp_uid.size() <= 64 &&
+        data.title_en is string && data.title_en.size() >= 2 && data.title_en.size() <= 200 &&
+        (!('title_am' in data) || (data.title_am is string && data.title_am.size() <= 200)) &&
+        data.supplier_name is string && data.supplier_name.size() >= 2 && data.supplier_name.size() <= 140 &&
+        (!('supplier_city' in data) || (data.supplier_city is string && data.supplier_city.size() <= 80)) &&
+        (!('supplier_verified' in data) || data.supplier_verified is bool) &&
+        data.price_etb is number && data.price_etb >= 0 &&
+        (!('referral_code' in data) || (data.referral_code is string && data.referral_code.size() <= 64)) &&
+        (!('commercial_terms' in data) || (data.commercial_terms is string && data.commercial_terms.size() <= 500)) &&
+        data.status in ['draft_pending_approval', 'approved', 'paused', 'closed'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidFirstMoneyInquiry(data) {
+      return data.keys().hasAll([
+        'inquiry_uid', 'opp_slug', 'buyer_name', 'quantity', 'contact_info', 'consent_granted', 'closing_stage', 'created_at'
+      ]) &&
+        data.keys().hasOnly([
+          'inquiry_uid', 'buyer_uid', 'opp_slug', 'buyer_name', 'buyer_location',
+          'quantity', 'budget_etb', 'contact_info', 'consent_granted', 'closing_stage', 'created_at'
+        ]) &&
+        isValidId(data.inquiry_uid) && data.inquiry_uid.size() >= 3 && data.inquiry_uid.size() <= 64 &&
+        (!('buyer_uid' in data) || (data.buyer_uid is string && data.buyer_uid.size() <= 128)) &&
+        data.opp_slug is string && data.opp_slug.size() >= 3 && data.opp_slug.size() <= 80 &&
+        data.buyer_name is string && data.buyer_name.size() >= 2 && data.buyer_name.size() <= 120 &&
+        (!('buyer_location' in data) || (data.buyer_location is string && data.buyer_location.size() <= 120)) &&
+        data.quantity is int && data.quantity >= 1 &&
+        (!('budget_etb' in data) || (data.budget_etb is number && data.budget_etb >= 0)) &&
+        data.contact_info is string && data.contact_info.size() >= 4 && data.contact_info.size() <= 160 &&
+        data.consent_granted is bool &&
+        data.closing_stage in ['inquiry_received', 'supplier_notified', 'quote_sent', 'buyer_accepted', 'payment_confirmed', 'commission_received'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidDealConnectorRequirement(data) {
+      return data.keys().hasAll([
+        'req_uid', 'seller_name', 'title_en', 'asking_price_etb', 'commission_model', 'status', 'created_at'
+      ]) &&
+        data.keys().hasOnly([
+          'req_uid', 'seller_name', 'title_en', 'category_slug', 'asking_price_etb',
+          'commission_model', 'commission_pct', 'city', 'status', 'created_at'
+        ]) &&
+        isValidId(data.req_uid) && data.req_uid.size() >= 3 && data.req_uid.size() <= 64 &&
+        data.seller_name is string && data.seller_name.size() >= 2 && data.seller_name.size() <= 140 &&
+        data.title_en is string && data.title_en.size() >= 2 && data.title_en.size() <= 200 &&
+        (!('category_slug' in data) || (data.category_slug is string && data.category_slug.size() <= 64)) &&
+        data.asking_price_etb is number && data.asking_price_etb >= 0 &&
+        data.commission_model in ['seller_pct', 'fixed_referral', 'lead_fee', 'featured_listing', 'sourcing_fee'] &&
+        (!('commission_pct' in data) || (data.commission_pct is number && data.commission_pct >= 0 && data.commission_pct <= 35)) &&
+        (!('city' in data) || (data.city is string && data.city.size() <= 80)) &&
+        data.status in ['active', 'paused', 'archived'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidDealConnectorDeal(data) {
+      return data.keys().hasAll([
+        'deal_uid', 'buyer_name', 'seller_name', 'product_title', 'commission_status', 'pipeline_stage', 'is_test_deal', 'updated_at'
+      ]) &&
+        data.keys().hasOnly([
+          'deal_uid', 'buyer_name', 'seller_name', 'product_title', 'expected_tx_value_etb',
+          'proposed_commission_etb', 'agreed_commission_etb', 'verified_commission_etb',
+          'commission_status', 'pipeline_stage', 'is_test_deal', 'updated_at'
+        ]) &&
+        isValidId(data.deal_uid) && data.deal_uid.size() >= 3 && data.deal_uid.size() <= 64 &&
+        data.buyer_name is string && data.buyer_name.size() >= 2 && data.buyer_name.size() <= 140 &&
+        data.seller_name is string && data.seller_name.size() >= 2 && data.seller_name.size() <= 140 &&
+        data.product_title is string && data.product_title.size() >= 2 && data.product_title.size() <= 200 &&
+        (!('expected_tx_value_etb' in data) || (data.expected_tx_value_etb is number && data.expected_tx_value_etb >= 0)) &&
+        (!('proposed_commission_etb' in data) || (data.proposed_commission_etb is number && data.proposed_commission_etb >= 0)) &&
+        (!('agreed_commission_etb' in data) || (data.agreed_commission_etb is number && data.agreed_commission_etb >= 0)) &&
+        (!('verified_commission_etb' in data) || (data.verified_commission_etb is number && data.verified_commission_etb >= 0)) &&
+        data.commission_status in ['potential', 'agreed', 'awaiting_payment', 'verified_received', 'disputed_cancelled'] &&
+        data.pipeline_stage in [
+          'DISCOVERED', 'MATCHED', 'SELLER CONTACTED', 'SELLER CONFIRMED', 'BUYER CONTACTED',
+          'NEGOTIATING', 'DEAL AGREED', 'TRANSACTION COMPLETED', 'COMMISSION DUE', 'PAYMENT VERIFIED'
+        ] &&
+        data.is_test_deal is bool &&
+        data.updated_at is string && data.updated_at.size() <= 64;
+    }
+
+    function isValidDealConnectorMessage(data) {
+      return data.keys().hasAll([
+        'msg_uid', 'deal_uid', 'recipient_role', 'channel', 'approval_status', 'created_at'
+      ]) &&
+        data.keys().hasOnly([
+          'msg_uid', 'deal_uid', 'recipient_role', 'channel', 'approval_status', 'created_at'
+        ]) &&
+        isValidId(data.msg_uid) && data.msg_uid.size() >= 3 && data.msg_uid.size() <= 64 &&
+        isValidId(data.deal_uid) && data.deal_uid.size() >= 3 && data.deal_uid.size() <= 64 &&
+        data.recipient_role in ['seller', 'buyer'] &&
+        data.channel in ['copy_ready', 'whatsapp_link', 'email', 'sms', 'share_link'] &&
+        data.approval_status in ['pending_human_approval', 'approved_ready', 'sent_confirmed', 'declined'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidGlobalOpportunity(data) {
+      return data.keys().hasAll([
+        'opp_uid', 'title', 'category_group', 'source_name', 'country', 'verification_status', 'owner_agent', 'discovered_at'
+      ]) &&
+        data.keys().hasOnly([
+          'opp_uid', 'title', 'category_group', 'source_name', 'source_url', 'country',
+          'market_region', 'supplier_name', 'price_etb', 'verification_status', 'owner_agent', 'discovered_at'
+        ]) &&
+        isValidId(data.opp_uid) && data.opp_uid.size() >= 3 && data.opp_uid.size() <= 64 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 220 &&
+        data.category_group in ['products', 'services', 'business_opportunities'] &&
+        data.source_name is string && data.source_name.size() <= 140 &&
+        (!('source_url' in data) || (data.source_url is string && data.source_url.size() <= 300)) &&
+        data.country is string && data.country.size() <= 80 &&
+        (!('market_region' in data) || (data.market_region is string && data.market_region.size() <= 60)) &&
+        (!('supplier_name' in data) || (data.supplier_name is string && data.supplier_name.size() <= 140)) &&
+        (!('price_etb' in data) || (data.price_etb is number && data.price_etb >= 0)) &&
+        data.verification_status in ['verified', 'needs_verification', 'stale', 'duplicate'] &&
+        data.owner_agent is string && data.owner_agent.size() <= 40 &&
+        data.discovered_at is string && data.discovered_at.size() <= 64;
+    }
+
+    function isValidGlobalSupplier(data) {
+      return data.keys().hasAll(['supplier_uid', 'supplier_name', 'country', 'source_reliability', 'created_at']) &&
+        data.keys().hasOnly(['supplier_uid', 'supplier_name', 'country', 'source_reliability', 'created_at']) &&
+        isValidId(data.supplier_uid) && data.supplier_uid.size() >= 3 && data.supplier_uid.size() <= 64 &&
+        data.supplier_name is string && data.supplier_name.size() >= 2 && data.supplier_name.size() <= 140 &&
+        data.country is string && data.country.size() <= 80 &&
+        data.source_reliability is number && data.source_reliability >= 0 && data.source_reliability <= 100 &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidGlobalBuyer(data) {
+      return data.keys().hasAll(['buyer_uid', 'organization_name', 'country', 'consent_granted', 'created_at']) &&
+        data.keys().hasOnly(['buyer_uid', 'organization_name', 'country', 'consent_granted', 'created_at']) &&
+        isValidId(data.buyer_uid) && data.buyer_uid.size() >= 3 && data.buyer_uid.size() <= 64 &&
+        data.organization_name is string && data.organization_name.size() >= 2 && data.organization_name.size() <= 140 &&
+        data.country is string && data.country.size() <= 80 &&
+        data.consent_granted is bool &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidCustomerRequirement(data) {
+      return data.keys().hasAll(['req_uid', 'organization_name', 'required_item', 'country', 'consent_granted', 'owner_agent', 'discovered_at']) &&
+        data.keys().hasOnly(['req_uid', 'organization_name', 'required_item', 'country', 'budget_etb', 'consent_granted', 'owner_agent', 'discovered_at']) &&
+        isValidId(data.req_uid) && data.req_uid.size() >= 3 && data.req_uid.size() <= 64 &&
+        data.organization_name is string && data.organization_name.size() >= 2 && data.organization_name.size() <= 140 &&
+        data.required_item is string && data.required_item.size() >= 2 && data.required_item.size() <= 200 &&
+        data.country is string && data.country.size() <= 80 &&
+        (!('budget_etb' in data) || (data.budget_etb is number && data.budget_etb >= 0)) &&
+        data.consent_granted is bool &&
+        data.owner_agent is string && data.owner_agent.size() <= 40 &&
+        data.discovered_at is string && data.discovered_at.size() <= 64;
+    }
+
+    function isValidOpportunityMatch(data) {
+      return data.keys().hasAll(['match_uid', 'opp_uid', 'req_uid', 'priority_score', 'created_at']) &&
+        data.keys().hasOnly(['match_uid', 'opp_uid', 'req_uid', 'priority_score', 'created_at']) &&
+        isValidId(data.match_uid) && data.match_uid.size() >= 3 && data.match_uid.size() <= 64 &&
+        isValidId(data.opp_uid) && data.opp_uid.size() <= 64 &&
+        isValidId(data.req_uid) && data.req_uid.size() <= 64 &&
+        data.priority_score is number && data.priority_score >= 0 && data.priority_score <= 100 &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidBrokerDeal(data) {
+      return data.keys().hasAll(['deal_uid', 'attribution_id', 'title', 'current_stage', 'is_test_transaction', 'updated_at']) &&
+        data.keys().hasOnly([
+          'deal_uid', 'attribution_id', 'title', 'current_stage', 'transaction_value_etb',
+          'agreed_fee_etb', 'verified_received_etb', 'is_test_transaction', 'updated_at'
+        ]) &&
+        isValidId(data.deal_uid) && data.deal_uid.size() >= 3 && data.deal_uid.size() <= 64 &&
+        data.attribution_id is string && data.attribution_id.size() >= 3 && data.attribution_id.size() <= 64 &&
+        data.title is string && data.title.size() >= 2 && data.title.size() <= 220 &&
+        data.current_stage is string && data.current_stage.size() <= 48 &&
+        (!('transaction_value_etb' in data) || (data.transaction_value_etb is number && data.transaction_value_etb >= 0)) &&
+        (!('agreed_fee_etb' in data) || (data.agreed_fee_etb is number && data.agreed_fee_etb >= 0)) &&
+        (!('verified_received_etb' in data) || (data.verified_received_etb is number && data.verified_received_etb >= 0)) &&
+        data.is_test_transaction is bool &&
+        data.updated_at is string && data.updated_at.size() <= 64;
+    }
+
+    function isValidBrokerMessage(data) {
+      return data.keys().hasAll(['msg_uid', 'deal_uid', 'recipient_role', 'approval_status', 'created_at']) &&
+        data.keys().hasOnly(['msg_uid', 'deal_uid', 'recipient_role', 'approval_status', 'created_at']) &&
+        isValidId(data.msg_uid) && data.msg_uid.size() >= 3 && data.msg_uid.size() <= 64 &&
+        isValidId(data.deal_uid) && data.deal_uid.size() >= 3 && data.deal_uid.size() <= 64 &&
+        data.recipient_role in ['supplier', 'buyer'] &&
+        data.approval_status in ['pending_human_approval', 'approved_ready', 'sent_confirmed', 'declined'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidCommissionAgreement(data) {
+      return data.keys().hasAll(['agreement_uid', 'deal_uid', 'commission_type', 'agreed_fee_etb', 'payer', 'created_at']) &&
+        data.keys().hasOnly(['agreement_uid', 'deal_uid', 'commission_type', 'agreed_fee_etb', 'payer', 'created_at']) &&
+        isValidId(data.agreement_uid) && data.agreement_uid.size() >= 3 && data.agreement_uid.size() <= 64 &&
+        isValidId(data.deal_uid) && data.deal_uid.size() <= 64 &&
+        data.commission_type is string && data.commission_type.size() <= 64 &&
+        data.agreed_fee_etb is number && data.agreed_fee_etb >= 0 &&
+        data.payer in ['supplier', 'buyer', 'split'] &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidCommissionLedgerRecord(data) {
+      return data.keys().hasAll(['ledger_uid', 'deal_uid', 'commission_due_etb', 'verified_received_etb', 'is_test_transaction', 'updated_at']) &&
+        data.keys().hasOnly(['ledger_uid', 'deal_uid', 'commission_due_etb', 'verified_received_etb', 'is_test_transaction', 'updated_at']) &&
+        isValidId(data.ledger_uid) && data.ledger_uid.size() >= 3 && data.ledger_uid.size() <= 64 &&
+        isValidId(data.deal_uid) && data.deal_uid.size() <= 64 &&
+        data.commission_due_etb is number && data.commission_due_etb >= 0 &&
+        data.verified_received_etb is number && data.verified_received_etb >= 0 &&
+        data.is_test_transaction is bool &&
+        data.updated_at is string && data.updated_at.size() <= 64;
+    }
+
+    function isValidAgentJob(data) {
+      return data.keys().hasAll(['job_uid', 'agent_key', 'job_type', 'status', 'updated_at']) &&
+        data.keys().hasOnly(['job_uid', 'agent_key', 'job_type', 'status', 'updated_at']) &&
+        isValidId(data.job_uid) && data.job_uid.size() >= 3 && data.job_uid.size() <= 64 &&
+        data.agent_key in ['global_scout', 'customer_hunter', 'deal_broker'] &&
+        data.job_type is string && data.job_type.size() <= 80 &&
+        data.status in ['queued', 'running', 'interrupted', 'completed', 'failed'] &&
+        data.updated_at is string && data.updated_at.size() <= 64;
+    }
+
+    function isValidAgentActivityLog(data) {
+      return data.keys().hasAll(['log_uid', 'agent_key', 'action_type', 'summary', 'created_at']) &&
+        data.keys().hasOnly(['log_uid', 'agent_key', 'action_type', 'summary', 'created_at']) &&
+        isValidId(data.log_uid) && data.log_uid.size() >= 3 && data.log_uid.size() <= 64 &&
+        data.agent_key is string && data.agent_key.size() <= 48 &&
+        data.action_type is string && data.action_type.size() <= 64 &&
+        data.summary is string && data.summary.size() <= 600 &&
+        data.created_at is string && data.created_at.size() <= 64;
+    }
+
+    function isValidSourceRegistryEntry(data) {
+      return data.keys().hasAll(['source_uid', 'name', 'reliability_score', 'enabled']) &&
+        data.keys().hasOnly(['source_uid', 'name', 'reliability_score', 'enabled']) &&
+        isValidId(data.source_uid) && data.source_uid.size() >= 3 && data.source_uid.size() <= 64 &&
+        data.name is string && data.name.size() <= 140 &&
+        data.reliability_score is number && data.reliability_score >= 0 && data.reliability_score <= 100 &&
+        data.enabled is bool;
+    }
+
+    function isValidAgentPerformanceMetric(data) {
+      return data.keys().hasAll(['agent_key', 'status', 'runs_total', 'items_processed']) &&
+        data.keys().hasOnly(['agent_key', 'status', 'runs_total', 'items_processed']) &&
+        data.agent_key in ['global_scout', 'customer_hunter', 'deal_broker'] &&
+        data.status in ['active', 'paused'] &&
+        data.runs_total is int && data.runs_total >= 0 &&
+        data.items_processed is int && data.items_processed >= 0;
+    }
+
+    // Connectivity Test (single doc get only)
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, write: if false;
+    }
+
+    // Admin Allowlist
+    match /admins/{adminUid} {
+      allow get: if isValidId(adminUid) && (isOwner(adminUid) || isAdmin());
+      allow list: if isAdmin();
+      allow create, update: if isValidId(adminUid) && isAdmin() && isValidAdminRecord(incoming());
+      allow delete: if isValidId(adminUid) && isAdmin();
+    }
+
+    // Admin-Only Money Radar Analytics Rollups & Retention Policy
+    match /analytics_daily/{dateKey} {
+      allow get: if isValidId(dateKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(dateKey) && isAdmin() && isValidAnalyticsDaily(incoming());
+      allow delete: if isValidId(dateKey) && isAdmin();
+    }
+
+    match /analytics_policies/{policyId} {
+      allow get: if isValidId(policyId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(policyId) && isAdmin() && isValidAnalyticsPolicy(incoming());
+      allow delete: if isValidId(policyId) && isAdmin();
+    }
+
+    // Live Today's Finds Discovery Collections
+    match /discoveryItems/{itemId} {
+      allow get: if isValidId(itemId) && (existing().status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create, update: if isValidId(itemId) && isAdmin() && isValidDiscoveryItem(incoming());
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    match /discoveryRuns/{runId} {
+      allow get: if isValidId(runId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(runId) && isAdmin() && isValidDiscoveryRun(incoming());
+      allow delete: if isValidId(runId) && isAdmin();
+    }
+
+    match /discoverySources/{sourceId} {
+      allow get: if isValidId(sourceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(sourceId) && isAdmin() && isValidDiscoverySource(incoming());
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+
+    match /discoveryApprovals/{approvalId} {
+      allow get: if isValidId(approvalId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(approvalId) && isAdmin() && isValidDiscoveryApproval(incoming());
+      allow delete: if isValidId(approvalId) && isAdmin();
+    }
+
+    match /discoveryAnalytics/{metricId} {
+      allow get: if isValidId(metricId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(metricId) && isAdmin() && isValidDiscoveryAnalytic(incoming());
+      allow delete: if isValidId(metricId) && isAdmin();
+    }
+
+    // Categories: Publicly readable catalog metadata, Admin-only write
+    match /categories/{categoryId} {
+      allow get: if isValidId(categoryId);
+      allow list: if true;
+      allow create, update: if isValidId(categoryId) && isAdmin() && isValidCategory(incoming());
+      allow delete: if isValidId(categoryId) && isAdmin();
+    }
+
+    // Products: Public read ONLY for approved products; owners/admin see their own
+    match /products/{productId} {
+      allow get: if isValidId(productId) && (
+        existing().approval_status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && existing().seller_uid == request.auth.uid)
+      );
+      allow list: if resource.data.approval_status == 'approved' ||
+        isAdmin() ||
+        (isSignedIn() && resource.data.seller_uid == request.auth.uid);
+      allow create: if isValidId(productId) &&
+        isVerifiedUser() &&
+        isValidProduct(incoming()) && (
+          isAdmin() || (
+            incoming().seller_uid == request.auth.uid &&
+            incoming().approval_status == 'pending' &&
+            (!('seller_verified' in incoming()) || incoming().seller_verified == false) &&
+            (!('is_featured' in incoming()) || incoming().is_featured == false) &&
+            (!('is_sponsored' in incoming()) || incoming().is_sponsored == false)
+          )
+        );
+      allow update: if isValidId(productId) &&
+        isVerifiedUser() &&
+        isValidProduct(incoming()) && (
+          isAdmin() || (
+            existing().seller_uid == request.auth.uid &&
+            incoming().seller_uid == existing().seller_uid &&
+            incoming().approval_status == existing().approval_status &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'title', 'title_am', 'brand', 'model', 'price_etb', 'stock', 'moq',
+              'city', 'delivery_options', 'description', 'description_am', 'images', 'image_url', 'specs'
+            ])
+          )
+        );
+      allow delete: if isValidId(productId) && (
+        isAdmin() || (isVerifiedUser() && existing().seller_uid == request.auth.uid)
+      );
+    }
+
+    // Users: Strict PII isolation
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUser(incoming()) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == request.auth.uid &&
+            incoming().role == 'buyer' &&
+            incoming().seller_verified == false &&
+            incoming().verification_status == 'none'
+          )
+        );
+      allow update: if isValidId(userId) &&
+        isVerifiedUser() &&
+        isValidUser(incoming()) && (
+          isAdmin() || (
+            isOwner(userId) &&
+            incoming().uid == existing().uid &&
+            incoming().role == existing().role &&
+            incoming().seller_verified == existing().seller_verified &&
+            incoming().verification_status == existing().verification_status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['name', 'phone', 'city', 'country', 'updated_at'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Seller Profiles: Private PII & admin-controlled verification
+    match /seller_profiles/{sellerId} {
+      allow get: if isValidId(sellerId) && (isOwner(sellerId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.uid == request.auth.uid);
+      allow create: if isValidId(sellerId) &&
+        isVerifiedUser() &&
+        isValidSellerProfile(incoming()) && (
+          isAdmin() || (
+            isOwner(sellerId) &&
+            incoming().uid == request.auth.uid &&
+            incoming().application_status == 'pending' &&
+            incoming().seller_verified == false &&
+            (!('phone_verified' in incoming()) || incoming().phone_verified == false)
+          )
+        );
+      allow update: if isValidId(sellerId) &&
+        isVerifiedUser() &&
+        isValidSellerProfile(incoming()) && (
+          isAdmin() || (
+            isOwner(sellerId) &&
+            existing().application_status != 'suspended' &&
+            incoming().uid == existing().uid &&
+            incoming().application_status == existing().application_status &&
+            incoming().seller_verified == existing().seller_verified &&
+            incoming().diff(existing()).affectedKeys().hasOnly([
+              'business_name', 'business_category', 'seller_description',
+              'city', 'address', 'logo_url', 'verification_docs', 'updated_at'
+            ])
+          )
+        );
+      allow delete: if isValidId(sellerId) && isAdmin();
+    }
+
+    // Orders & Seller Sub-orders
+    match /orders/{orderId} {
+      allow get: if isValidId(orderId) && (
+        isAdmin() || (isSignedIn() && existing().buyer_uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.buyer_uid == request.auth.uid);
+      allow create: if isValidId(orderId) &&
+        isVerifiedUser() &&
+        isValidOrder(incoming()) &&
+        incoming().buyer_uid == request.auth.uid &&
+        incoming().order_status == 'placed' &&
+        incoming().payment_status in ['pending_verification', 'cod_pending'] &&
+        incoming().settlement_status == 'pending_verification';
+      allow update: if isValidId(orderId) &&
+        isVerifiedUser() &&
+        isValidOrder(incoming()) && (
+          isAdmin() || (
+            existing().buyer_uid == request.auth.uid &&
+            existing().order_status == 'placed' &&
+            incoming().order_status == 'cancelled' &&
+            incoming().buyer_uid == existing().buyer_uid &&
+            incoming().total_etb == existing().total_etb &&
+            incoming().payment_status == existing().payment_status &&
+            incoming().settlement_status == existing().settlement_status &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['order_status', 'updated_at'])
+          )
+        );
+      allow delete: if isValidId(orderId) && isAdmin();
+
+      match /seller_orders/{sellerOrderId} {
+        allow get: if isValidId(orderId) && isValidId(sellerOrderId) && (
+          isAdmin() ||
+          (isSignedIn() && (
+            get(/databases/$(database)/documents/orders/$(orderId)).data.buyer_uid == request.auth.uid ||
+            existing().seller_uid == request.auth.uid
+          ))
+        );
+        allow list: if isAdmin() || (isSignedIn() && (
+          resource.data.seller_uid == request.auth.uid ||
+          resource.data.buyer_uid == request.auth.uid
+        ));
+        allow create: if isValidId(orderId) && isValidId(sellerOrderId) && isAdmin() && isValidSellerOrder(incoming());
+        allow update: if isValidId(orderId) && isValidId(sellerOrderId) &&
+          isVerifiedUser() &&
+          isValidSellerOrder(incoming()) && (
+            isAdmin() || (
+              existing().seller_uid == request.auth.uid &&
+              !(existing().fulfillment_status in ['delivered', 'cancelled', 'refunded']) &&
+              incoming().seller_uid == existing().seller_uid &&
+              incoming().diff(existing()).affectedKeys().hasOnly(['fulfillment_status', 'updated_at'])
+            )
+          );
+        allow delete: if isValidId(orderId) && isValidId(sellerOrderId) && isAdmin();
+      }
+    }
+
+    // Chat Threads & Messages
+    match /chat_threads/{threadId} {
+      allow get: if isValidId(threadId) && (
+        isAdmin() || (isSignedIn() && (existing().buyer_uid == request.auth.uid || existing().seller_uid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (resource.data.buyer_uid == request.auth.uid || resource.data.seller_uid == request.auth.uid)
+      );
+      allow create: if isValidId(threadId) &&
+        isVerifiedUser() &&
+        isValidChatThread(incoming()) &&
+        incoming().buyer_uid == request.auth.uid;
+      allow update: if isValidId(threadId) &&
+        isVerifiedUser() &&
+        isValidChatThread(incoming()) && (
+          isAdmin() || (
+            (existing().buyer_uid == request.auth.uid || existing().seller_uid == request.auth.uid) &&
+            incoming().buyer_uid == existing().buyer_uid &&
+            incoming().seller_uid == existing().seller_uid &&
+            incoming().product_id == existing().product_id &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['last_message_preview', 'updated_at'])
+          )
+        );
+      allow delete: if isValidId(threadId) && isAdmin();
+
+      match /messages/{messageId} {
+        allow get: if isValidId(threadId) && isValidId(messageId) && (
+          isAdmin() || (isSignedIn() && (
+            get(/databases/$(database)/documents/chat_threads/$(threadId)).data.buyer_uid == request.auth.uid ||
+            get(/databases/$(database)/documents/chat_threads/$(threadId)).data.seller_uid == request.auth.uid
+          ))
+        );
+        allow list: if isAdmin() || (isSignedIn() && (
+          get(/databases/$(database)/documents/chat_threads/$(threadId)).data.buyer_uid == request.auth.uid ||
+          get(/databases/$(database)/documents/chat_threads/$(threadId)).data.seller_uid == request.auth.uid
+        ));
+        allow create: if isValidId(threadId) && isValidId(messageId) &&
+          isVerifiedUser() &&
+          isValidChatMessage(incoming()) &&
+          incoming().sender_uid == request.auth.uid && (
+            isAdmin() || (
+              get(/databases/$(database)/documents/chat_threads/$(threadId)).data.buyer_uid == request.auth.uid ||
+              get(/databases/$(database)/documents/chat_threads/$(threadId)).data.seller_uid == request.auth.uid
+            )
+          );
+        allow update, delete: if isValidId(threadId) && isValidId(messageId) && isAdmin();
+      }
+    }
+
+    // Inquiries, Leads & Wholesale RFQs
+    match /inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && (
+        isAdmin() || (isSignedIn() && (existing().buyer_uid == request.auth.uid || existing().seller_uid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (resource.data.buyer_uid == request.auth.uid || resource.data.seller_uid == request.auth.uid)
+      );
+      allow create: if isValidId(inquiryId) && isVerifiedUser() && isValidInquiry(incoming()) && incoming().buyer_uid == request.auth.uid;
+      allow update: if isValidId(inquiryId) && isAdmin() && isValidInquiry(incoming());
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    match /seller_leads/{leadId} {
+      allow get: if isValidId(leadId) && (
+        isAdmin() || (isSignedIn() && (existing().buyer_uid == request.auth.uid || existing().seller_uid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (resource.data.buyer_uid == request.auth.uid || resource.data.seller_uid == request.auth.uid)
+      );
+      allow create: if isValidId(leadId) && isVerifiedUser() && isValidSellerLead(incoming()) && incoming().buyer_uid == request.auth.uid;
+      allow update, delete: if isValidId(leadId) && isAdmin();
+    }
+
+    match /wholesale_rfqs/{rfqId} {
+      allow get: if isValidId(rfqId) && (
+        isAdmin() || (isSignedIn() && (existing().buyer_uid == request.auth.uid || existing().seller_uid == request.auth.uid))
+      );
+      allow list: if isAdmin() || (
+        isSignedIn() && (resource.data.buyer_uid == request.auth.uid || resource.data.seller_uid == request.auth.uid)
+      );
+      allow create: if isValidId(rfqId) && isVerifiedUser() && isValidRfq(incoming()) && incoming().buyer_uid == request.auth.uid && incoming().status == 'open';
+      allow update: if isValidId(rfqId) && isVerifiedUser() && isValidRfq(incoming()) && (
+        isAdmin() || (
+          existing().seller_uid == request.auth.uid &&
+          incoming().buyer_uid == existing().buyer_uid &&
+          incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+        )
+      );
+      allow delete: if isValidId(rfqId) && isAdmin();
+    }
+
+    // Platform Settings & Promo Codes
+    match /platform_settings/{settingId} {
+      allow get: if isValidId(settingId);
+      allow list: if true;
+      allow create, update: if isValidId(settingId) && isAdmin() && isValidPlatformSetting(incoming());
+      allow delete: if isValidId(settingId) && isAdmin();
+    }
+
+    match /promo_codes/{code} {
+      allow read, write: if isAdmin();
+    }
+
+    // FINDIT AI COMMAND CENTER Collections
+    match /ai_command_agents/{agentId} {
+      allow get: if isValidId(agentId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(agentId) && isAdmin() && isValidAiCommandAgent(incoming());
+      allow delete: if isValidId(agentId) && isAdmin();
+    }
+
+    match /ai_command_proposals/{proposalId} {
+      allow get: if isValidId(proposalId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(proposalId) && isAdmin() && isValidAiCommandProposal(incoming());
+      allow delete: if isValidId(proposalId) && isAdmin();
+    }
+
+    match /ai_command_buyer_requests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        isAdmin() || (isSignedIn() && existing().buyer_uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.buyer_uid == request.auth.uid);
+      allow create: if isValidId(requestId) &&
+        isVerifiedUser() &&
+        isValidAiCommandBuyerRequest(incoming()) &&
+        incoming().buyer_uid == request.auth.uid &&
+        incoming().consent_granted == true &&
+        incoming().status == 'open';
+      allow update: if isValidId(requestId) &&
+        isVerifiedUser() &&
+        isValidAiCommandBuyerRequest(incoming()) && (
+          isAdmin() || (
+            existing().buyer_uid == request.auth.uid &&
+            existing().status == 'open' &&
+            incoming().status == 'cancelled' &&
+            incoming().buyer_uid == existing().buyer_uid &&
+            incoming().consent_granted == existing().consent_granted &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /ai_command_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(logId) && isAdmin() && isValidAiCommandLog(incoming());
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /ai_command_tasks/{taskId} {
+      allow get: if isValidId(taskId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(taskId) && isAdmin() && isValidAiCommandTask(incoming());
+      allow delete: if isValidId(taskId) && isAdmin();
+    }
+
+    match /ai_command_daily_reports/{reportId} {
+      allow get: if isValidId(reportId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(reportId) && isAdmin() && isValidAiCommandDailyReport(incoming());
+      allow delete: if isValidId(reportId) && isAdmin();
+    }
+
+    // FINDIT MONEY HUNTER AI Collections (strictly isolated)
+    match /money_hunter_offers/{offerId} {
+      allow get: if isValidId(offerId) && (existing().status == 'approved' || isAdmin());
+      allow list: if resource.data.status == 'approved' || isAdmin();
+      allow create, update: if isValidId(offerId) && isAdmin() && isValidMoneyHunterOffer(incoming());
+      allow delete: if isValidId(offerId) && isAdmin();
+    }
+
+    match /money_hunter_sellers/{sellerId} {
+      allow get: if isValidId(sellerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(sellerId) && isAdmin() && isValidMoneyHunterSeller(incoming());
+      allow delete: if isValidId(sellerId) && isAdmin();
+    }
+
+    match /money_hunter_buyers/{buyerId} {
+      allow get: if isValidId(buyerId) && (
+        isAdmin() || (isSignedIn() && existing().buyer_uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.buyer_uid == request.auth.uid);
+      allow create: if isValidId(buyerId) &&
+        isVerifiedUser() &&
+        isValidMoneyHunterBuyer(incoming()) &&
+        incoming().buyer_uid == request.auth.uid &&
+        incoming().consent_granted == true &&
+        incoming().status == 'new';
+      allow update: if isValidId(buyerId) &&
+        isVerifiedUser() &&
+        isValidMoneyHunterBuyer(incoming()) && (
+          isAdmin() || (
+            existing().buyer_uid == request.auth.uid &&
+            existing().status == 'new' &&
+            incoming().status == 'closed' &&
+            incoming().buyer_uid == existing().buyer_uid &&
+            incoming().consent_granted == existing().consent_granted &&
+            incoming().diff(existing()).affectedKeys().hasOnly(['status'])
+          )
+        );
+      allow delete: if isValidId(buyerId) && isAdmin();
+    }
+
+    match /money_hunter_commissions/{commissionId} {
+      allow get: if isValidId(commissionId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(commissionId) && isAdmin() && isValidMoneyHunterCommission(incoming());
+      allow delete: if isValidId(commissionId) && isAdmin();
+    }
+
+    match /money_hunter_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(logId) && isAdmin() && isValidMoneyHunterLog(incoming());
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    // FINDIT MONEY BRIDGE 2070 & 24/7 Operations Collections
+    match /money_bridge_requests/{requestId} {
+      allow get: if isValidId(requestId) && (
+        isAdmin() || (isSignedIn() && existing().buyer_uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.buyer_uid == request.auth.uid);
+      allow create: if isValidId(requestId) &&
+        isValidMoneyBridgeRequest(incoming()) &&
+        incoming().request_uid == requestId &&
+        incoming().consent_granted == true &&
+        incoming().pipeline_stage == 'NEW REQUEST' &&
+        (
+          isAdmin() ||
+          !('buyer_uid' in incoming()) ||
+          incoming().buyer_uid == '' ||
+          (isSignedIn() && incoming().buyer_uid == request.auth.uid)
+        );
+      allow update: if isValidId(requestId) &&
+        isAdmin() &&
+        isValidMoneyBridgeRequest(incoming()) &&
+        incoming().request_uid == existing().request_uid;
+      allow delete: if isValidId(requestId) && isAdmin();
+    }
+
+    match /money_bridge_suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(supplierId) && isAdmin() && isValidMoneyBridgeSupplier(incoming());
+      allow delete: if isValidId(supplierId) && isAdmin();
+    }
+
+    match /money_bridge_opportunities/{oppId} {
+      allow get: if isValidId(oppId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(oppId) && isAdmin() && isValidMoneyBridgeOpportunity(incoming());
+      allow delete: if isValidId(oppId) && isAdmin();
+    }
+
+    match /ops_agents/{agentKey} {
+      allow get: if isValidId(agentKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(agentKey) && isAdmin() && isValidOpsAgent(incoming());
+      allow delete: if isValidId(agentKey) && isAdmin();
+    }
+
+    match /ops_activity_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(logId) && isAdmin() && isValidOpsActivityLog(incoming());
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /authoritative_revenue_ledger/{ledgerId} {
+      allow get: if isValidId(ledgerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(ledgerId) && isAdmin() && isValidAuthoritativeRevenueEntry(incoming());
+      allow delete: if isValidId(ledgerId) && isAdmin();
+    }
+
+    // FINDIT First Money Protocol & Next-Customer Hunter Collections
+    match /first_money_partners/{partnerId} {
+      allow get: if isValidId(partnerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create: if isValidId(partnerId) &&
+        isValidFirstMoneyPartner(incoming()) &&
+        incoming().partner_uid == partnerId &&
+        (isAdmin() || incoming().partnership_status == 'draft_pending_approval');
+      allow update: if isValidId(partnerId) && isAdmin() && isValidFirstMoneyPartner(incoming()) &&
+        incoming().partner_uid == existing().partner_uid;
+      allow delete: if isValidId(partnerId) && isAdmin();
+    }
+
+    match /shareable_opportunities/{oppSlug} {
+      allow get: if isValidId(oppSlug) && (isAdmin() || existing().status == 'approved');
+      allow list: if isAdmin() || resource.data.status == 'approved';
+      allow create, update: if isValidId(oppSlug) && isAdmin() && isValidShareableOpportunity(incoming()) &&
+        incoming().opp_slug == oppSlug;
+      allow delete: if isValidId(oppSlug) && isAdmin();
+    }
+
+    match /first_money_inquiries/{inquiryId} {
+      allow get: if isValidId(inquiryId) && (
+        isAdmin() || (isSignedIn() && existing().buyer_uid == request.auth.uid)
+      );
+      allow list: if isAdmin() || (isSignedIn() && resource.data.buyer_uid == request.auth.uid);
+      allow create: if isValidId(inquiryId) &&
+        isValidFirstMoneyInquiry(incoming()) &&
+        incoming().inquiry_uid == inquiryId &&
+        incoming().consent_granted == true &&
+        incoming().closing_stage == 'inquiry_received' &&
+        (
+          isAdmin() ||
+          !('buyer_uid' in incoming()) ||
+          incoming().buyer_uid == '' ||
+          (isSignedIn() && incoming().buyer_uid == request.auth.uid)
+        );
+      allow update: if isValidId(inquiryId) && isAdmin() && isValidFirstMoneyInquiry(incoming()) &&
+        incoming().inquiry_uid == existing().inquiry_uid;
+      allow delete: if isValidId(inquiryId) && isAdmin();
+    }
+
+    // FINDIT AI DEAL CONNECTOR 2070 Collections (Admin-only PII & commission isolation)
+    match /deal_connector_requirements/{reqId} {
+      allow get: if isValidId(reqId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(reqId) && isAdmin() && isValidDealConnectorRequirement(incoming()) && incoming().req_uid == reqId;
+      allow delete: if isValidId(reqId) && isAdmin();
+    }
+
+    match /deal_connector_deals/{dealId} {
+      allow get: if isValidId(dealId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(dealId) && isAdmin() && isValidDealConnectorDeal(incoming()) && incoming().deal_uid == dealId;
+      allow delete: if isValidId(dealId) && isAdmin();
+    }
+
+    match /deal_connector_messages/{msgId} {
+      allow get: if isValidId(msgId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(msgId) && isAdmin() && isValidDealConnectorMessage(incoming()) && incoming().msg_uid == msgId;
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    // FINDIT GLOBAL THREE-BROKER NETWORK 2070 Collections (Strict Admin Zero-Trust Brokerage Isolation)
+    match /global_opportunities/{oppId} {
+      allow get: if isValidId(oppId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(oppId) && isAdmin() && isValidGlobalOpportunity(incoming()) && incoming().opp_uid == oppId;
+      allow delete: if isValidId(oppId) && isAdmin();
+    }
+
+    match /global_suppliers/{supplierId} {
+      allow get: if isValidId(supplierId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(supplierId) && isAdmin() && isValidGlobalSupplier(incoming()) && incoming().supplier_uid == supplierId;
+      allow delete: if isValidId(supplierId) && isAdmin();
+    }
+
+    match /global_buyers/{buyerId} {
+      allow get: if isValidId(buyerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(buyerId) && isAdmin() && isValidGlobalBuyer(incoming()) && incoming().buyer_uid == buyerId;
+      allow delete: if isValidId(buyerId) && isAdmin();
+    }
+
+    match /customer_requirements/{reqId} {
+      allow get: if isValidId(reqId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(reqId) && isAdmin() && isValidCustomerRequirement(incoming()) && incoming().req_uid == reqId;
+      allow delete: if isValidId(reqId) && isAdmin();
+    }
+
+    match /opportunity_matches/{matchId} {
+      allow get: if isValidId(matchId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(matchId) && isAdmin() && isValidOpportunityMatch(incoming()) && incoming().match_uid == matchId;
+      allow delete: if isValidId(matchId) && isAdmin();
+    }
+
+    match /broker_deals/{dealId} {
+      allow get: if isValidId(dealId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(dealId) && isAdmin() && isValidBrokerDeal(incoming()) && incoming().deal_uid == dealId;
+      allow delete: if isValidId(dealId) && isAdmin();
+    }
+
+    match /broker_messages/{msgId} {
+      allow get: if isValidId(msgId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(msgId) && isAdmin() && isValidBrokerMessage(incoming()) && incoming().msg_uid == msgId;
+      allow delete: if isValidId(msgId) && isAdmin();
+    }
+
+    match /commission_agreements/{agreementId} {
+      allow get: if isValidId(agreementId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(agreementId) && isAdmin() && isValidCommissionAgreement(incoming()) && incoming().agreement_uid == agreementId;
+      allow delete: if isValidId(agreementId) && isAdmin();
+    }
+
+    match /commission_ledger/{ledgerId} {
+      allow get: if isValidId(ledgerId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(ledgerId) && isAdmin() && isValidCommissionLedgerRecord(incoming()) && incoming().ledger_uid == ledgerId;
+      allow delete: if isValidId(ledgerId) && isAdmin();
+    }
+
+    match /agent_jobs/{jobId} {
+      allow get: if isValidId(jobId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(jobId) && isAdmin() && isValidAgentJob(incoming()) && incoming().job_uid == jobId;
+      allow delete: if isValidId(jobId) && isAdmin();
+    }
+
+    match /agent_activity_logs/{logId} {
+      allow get: if isValidId(logId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(logId) && isAdmin() && isValidAgentActivityLog(incoming()) && incoming().log_uid == logId;
+      allow delete: if isValidId(logId) && isAdmin();
+    }
+
+    match /source_registry/{sourceId} {
+      allow get: if isValidId(sourceId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(sourceId) && isAdmin() && isValidSourceRegistryEntry(incoming()) && incoming().source_uid == sourceId;
+      allow delete: if isValidId(sourceId) && isAdmin();
+    }
+
+    match /agent_performance/{agentKey} {
+      allow get: if isValidId(agentKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(agentKey) && isAdmin() && isValidAgentPerformanceMetric(incoming()) && incoming().agent_key == agentKey;
+      allow delete: if isValidId(agentKey) && isAdmin();
+    }
+
+    // =========================================================================
+    // FINDIT AUTONOMOUS BUSINESS OPERATIONS (15 Additive Admin-Only Collections)
+    // =========================================================================
+    function isValidAutonomousWorker(data) {
+      return data.keys().hasAll(['worker_key', 'name', 'status']) &&
+        data.keys().hasOnly(['worker_key', 'name', 'department', 'status', 'total_runs', 'total_published', 'updated_at']) &&
+        isValidId(data.worker_key) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 140 &&
+        data.status in ['idle', 'running', 'paused', 'failed'] &&
+        (!('department' in data) || (data.department is string && data.department.size() <= 80)) &&
+        (!('total_runs' in data) || (data.total_runs is number && data.total_runs >= 0)) &&
+        (!('total_published' in data) || (data.total_published is number && data.total_published >= 0)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidAutonomousJob(data) {
+      return data.keys().hasAll(['job_uid', 'worker_key', 'status']) &&
+        data.keys().hasOnly(['job_uid', 'worker_key', 'job_type', 'status', 'attempts', 'updated_at']) &&
+        isValidId(data.job_uid) && isValidId(data.worker_key) &&
+        data.status in ['pending', 'running', 'completed', 'failed', 'dead_letter'] &&
+        (!('job_type' in data) || (data.job_type is string && data.job_type.size() <= 80)) &&
+        (!('attempts' in data) || (data.attempts is number && data.attempts >= 0)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidAutonomousJobHistory(data) {
+      return data.keys().hasAll(['history_uid', 'worker_key', 'status']) &&
+        data.keys().hasOnly(['history_uid', 'worker_key', 'status', 'summary', 'created_at']) &&
+        isValidId(data.history_uid) && isValidId(data.worker_key) &&
+        data.status in ['completed', 'failed'] &&
+        (!('summary' in data) || (data.summary is string && data.summary.size() <= 600)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidInventoryAcquisition(data) {
+      return data.keys().hasAll(['acq_uid', 'title', 'status']) &&
+        data.keys().hasOnly(['acq_uid', 'title', 'category_slug', 'status', 'source_verified', 'updated_at']) &&
+        isValidId(data.acq_uid) &&
+        data.title is string && data.title.size() >= 1 && data.title.size() <= 180 &&
+        data.status in ['discovered', 'awaiting_admin_approval', 'published', 'duplicated', 'rejected'] &&
+        (!('category_slug' in data) || (data.category_slug is string && data.category_slug.size() <= 64)) &&
+        (!('source_verified' in data) || data.source_verified is bool) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidInventoryGrowthMetric(data) {
+      return data.keys().hasAll(['metric_date', 'total_published_products']) &&
+        data.keys().hasOnly(['metric_date', 'total_published_products', 'added_today', 'actual_revenue_etb', 'updated_at']) &&
+        isValidId(data.metric_date) &&
+        data.total_published_products is number && data.total_published_products >= 0 &&
+        (!('added_today' in data) || (data.added_today is number && data.added_today >= 0)) &&
+        (!('actual_revenue_etb' in data) || (data.actual_revenue_etb is number && data.actual_revenue_etb >= 0)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidProductSourceRegistry(data) {
+      return data.keys().hasAll(['source_key', 'name', 'status']) &&
+        data.keys().hasOnly(['source_key', 'name', 'is_authorized', 'auto_publish_allowed', 'status', 'updated_at']) &&
+        isValidId(data.source_key) &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 160 &&
+        data.status in ['active', 'paused', 'disabled'] &&
+        (!('is_authorized' in data) || data.is_authorized is bool) &&
+        (!('auto_publish_allowed' in data) || data.auto_publish_allowed is bool) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidProductVerification(data) {
+      return data.keys().hasAll(['ver_uid', 'acq_uid', 'overall_status']) &&
+        data.keys().hasOnly(['ver_uid', 'acq_uid', 'overall_status', 'verified_at']) &&
+        isValidId(data.ver_uid) && isValidId(data.acq_uid) &&
+        data.overall_status is string && data.overall_status.size() <= 64 &&
+        (!('verified_at' in data) || (data.verified_at is string && data.verified_at.size() <= 64));
+    }
+
+    function isValidSupplierRegistry(data) {
+      return data.keys().hasAll(['supplier_uid', 'business_name', 'verification_status']) &&
+        data.keys().hasOnly(['supplier_uid', 'business_name', 'verification_status', 'products_linked', 'last_seen_at']) &&
+        isValidId(data.supplier_uid) &&
+        data.business_name is string && data.business_name.size() >= 1 && data.business_name.size() <= 160 &&
+        data.verification_status is string && data.verification_status.size() <= 64 &&
+        (!('products_linked' in data) || (data.products_linked is number && data.products_linked >= 0)) &&
+        (!('last_seen_at' in data) || (data.last_seen_at is string && data.last_seen_at.size() <= 64));
+    }
+
+    function isValidBuyerDemandSignal(data) {
+      return data.keys().hasAll(['signal_uid', 'query_text']) &&
+        data.keys().hasOnly(['signal_uid', 'query_text', 'search_count', 'is_unmatched', 'last_seen_at']) &&
+        isValidId(data.signal_uid) &&
+        data.query_text is string && data.query_text.size() >= 1 && data.query_text.size() <= 160 &&
+        (!('search_count' in data) || (data.search_count is number && data.search_count >= 0)) &&
+        (!('is_unmatched' in data) || data.is_unmatched is bool) &&
+        (!('last_seen_at' in data) || (data.last_seen_at is string && data.last_seen_at.size() <= 64));
+    }
+
+    function isValidCommercialMatch(data) {
+      return data.keys().hasAll(['match_uid', 'product_title', 'status']) &&
+        data.keys().hasOnly(['match_uid', 'product_title', 'projected_commission_etb', 'opportunity_score', 'status']) &&
+        isValidId(data.match_uid) &&
+        data.product_title is string && data.product_title.size() >= 1 && data.product_title.size() <= 180 &&
+        data.status in ['qualified', 'approved', 'rejected', 'converted', 'expired'] &&
+        (!('projected_commission_etb' in data) || (data.projected_commission_etb is number && data.projected_commission_etb >= 0)) &&
+        (!('opportunity_score' in data) || (data.opportunity_score is number && data.opportunity_score >= 0));
+    }
+
+    function isValidSellerAcquisition(data) {
+      return data.keys().hasAll(['lead_uid', 'business_name', 'approval_status']) &&
+        data.keys().hasOnly(['lead_uid', 'business_name', 'approval_status', 'outreach_status', 'updated_at']) &&
+        isValidId(data.lead_uid) &&
+        data.business_name is string && data.business_name.size() >= 1 && data.business_name.size() <= 160 &&
+        data.approval_status in ['awaiting_admin_approval', 'approved', 'rejected', 'opted_out'] &&
+        (!('outreach_status' in data) || (data.outreach_status is string && data.outreach_status.size() <= 40)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidAutonomousHeartbeat(data) {
+      return data.keys().hasAll(['heartbeat_uid', 'component', 'status']) &&
+        data.keys().hasOnly(['heartbeat_uid', 'component', 'status', 'published_products_count', 'created_at']) &&
+        isValidId(data.heartbeat_uid) &&
+        data.component is string && data.component.size() <= 64 &&
+        data.status in ['ok', 'warning', 'error'] &&
+        (!('published_products_count' in data) || (data.published_products_count is number && data.published_products_count >= 0)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidAutonomousError(data) {
+      return data.keys().hasAll(['error_uid', 'worker_key', 'severity']) &&
+        data.keys().hasOnly(['error_uid', 'worker_key', 'severity', 'message', 'created_at']) &&
+        isValidId(data.error_uid) && isValidId(data.worker_key) &&
+        data.severity in ['warning', 'critical'] &&
+        (!('message' in data) || (data.message is string && data.message.size() <= 500)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    function isValidSystemHealth(data) {
+      return data.keys().hasAll(['health_id', 'overall_status']) &&
+        data.keys().hasOnly(['health_id', 'overall_status', 'queue_depth', 'summary_message', 'updated_at']) &&
+        isValidId(data.health_id) &&
+        data.overall_status is string && data.overall_status.size() <= 40 &&
+        (!('queue_depth' in data) || (data.queue_depth is number && data.queue_depth >= 0)) &&
+        (!('summary_message' in data) || (data.summary_message is string && data.summary_message.size() <= 600)) &&
+        (!('updated_at' in data) || (data.updated_at is string && data.updated_at.size() <= 64));
+    }
+
+    function isValidRevenueTransaction(data) {
+      return data.keys().hasAll(['tx_uid', 'payment_gateway', 'amount_etb', 'status']) &&
+        data.keys().hasOnly(['tx_uid', 'payment_gateway', 'payment_reference', 'amount_etb', 'status', 'created_at']) &&
+        isValidId(data.tx_uid) &&
+        data.payment_gateway is string && data.payment_gateway.size() >= 1 && data.payment_gateway.size() <= 64 &&
+        data.amount_etb is number && data.amount_etb > 0 &&
+        data.status in ['confirmed', 'refunded'] &&
+        (!('payment_reference' in data) || (data.payment_reference is string && data.payment_reference.size() <= 128)) &&
+        (!('created_at' in data) || (data.created_at is string && data.created_at.size() <= 64));
+    }
+
+    match /autonomous_workers/{workerKey} {
+      allow get: if isValidId(workerKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(workerKey) && isAdmin() && isValidAutonomousWorker(incoming()) && incoming().worker_key == workerKey;
+      allow delete: if isValidId(workerKey) && isAdmin();
+    }
+
+    match /autonomous_job_queue/{jobUid} {
+      allow get: if isValidId(jobUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(jobUid) && isAdmin() && isValidAutonomousJob(incoming()) && incoming().job_uid == jobUid;
+      allow delete: if isValidId(jobUid) && isAdmin();
+    }
+
+    match /autonomous_job_history/{historyUid} {
+      allow get: if isValidId(historyUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(historyUid) && isAdmin() && isValidAutonomousJobHistory(incoming()) && incoming().history_uid == historyUid;
+      allow delete: if isValidId(historyUid) && isAdmin();
+    }
+
+    match /inventory_acquisition/{acqUid} {
+      allow get: if isValidId(acqUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(acqUid) && isAdmin() && isValidInventoryAcquisition(incoming()) && incoming().acq_uid == acqUid;
+      allow delete: if isValidId(acqUid) && isAdmin();
+    }
+
+    match /inventory_growth_metrics/{metricDate} {
+      allow get: if isValidId(metricDate) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(metricDate) && isAdmin() && isValidInventoryGrowthMetric(incoming()) && incoming().metric_date == metricDate;
+      allow delete: if isValidId(metricDate) && isAdmin();
+    }
+
+    match /product_source_registry/{sourceKey} {
+      allow get: if isValidId(sourceKey) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(sourceKey) && isAdmin() && isValidProductSourceRegistry(incoming()) && incoming().source_key == sourceKey;
+      allow delete: if isValidId(sourceKey) && isAdmin();
+    }
+
+    match /product_verification/{verUid} {
+      allow get: if isValidId(verUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(verUid) && isAdmin() && isValidProductVerification(incoming()) && incoming().ver_uid == verUid;
+      allow delete: if isValidId(verUid) && isAdmin();
+    }
+
+    match /supplier_registry/{supplierUid} {
+      allow get: if isValidId(supplierUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(supplierUid) && isAdmin() && isValidSupplierRegistry(incoming()) && incoming().supplier_uid == supplierUid;
+      allow delete: if isValidId(supplierUid) && isAdmin();
+    }
+
+    match /buyer_demand_signals/{signalUid} {
+      allow get: if isValidId(signalUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(signalUid) && isAdmin() && isValidBuyerDemandSignal(incoming()) && incoming().signal_uid == signalUid;
+      allow delete: if isValidId(signalUid) && isAdmin();
+    }
+
+    match /commercial_matches/{matchUid} {
+      allow get: if isValidId(matchUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(matchUid) && isAdmin() && isValidCommercialMatch(incoming()) && incoming().match_uid == matchUid;
+      allow delete: if isValidId(matchUid) && isAdmin();
+    }
+
+    match /seller_acquisition/{leadUid} {
+      allow get: if isValidId(leadUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(leadUid) && isAdmin() && isValidSellerAcquisition(incoming()) && incoming().lead_uid == leadUid;
+      allow delete: if isValidId(leadUid) && isAdmin();
+    }
+
+    match /autonomous_heartbeats/{heartbeatUid} {
+      allow get: if isValidId(heartbeatUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(heartbeatUid) && isAdmin() && isValidAutonomousHeartbeat(incoming()) && incoming().heartbeat_uid == heartbeatUid;
+      allow delete: if isValidId(heartbeatUid) && isAdmin();
+    }
+
+    match /autonomous_errors/{errorUid} {
+      allow get: if isValidId(errorUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(errorUid) && isAdmin() && isValidAutonomousError(incoming()) && incoming().error_uid == errorUid;
+      allow delete: if isValidId(errorUid) && isAdmin();
+    }
+
+    match /system_health/{healthId} {
+      allow get: if isValidId(healthId) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(healthId) && isAdmin() && isValidSystemHealth(incoming()) && incoming().health_id == healthId;
+      allow delete: if isValidId(healthId) && isAdmin();
+    }
+
+    match /revenue_transactions/{txUid} {
+      allow get: if isValidId(txUid) && isAdmin();
+      allow list: if isAdmin();
+      allow create, update: if isValidId(txUid) && isAdmin() && isValidRevenueTransaction(incoming()) && incoming().tx_uid == txUid;
+      allow delete: if isValidId(txUid) && isAdmin();
+    }
+  }
+}

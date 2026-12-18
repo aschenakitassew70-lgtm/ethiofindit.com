@@ -1,0 +1,8 @@
+{
+  "name": "FINDIT ETHIO",
+  "description": "Ethiopia's global and local commerce marketplace connecting buyers, verified sellers, and wholesale suppliers across Africa, Europe, and the Middle East.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

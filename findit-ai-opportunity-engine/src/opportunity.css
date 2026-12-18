@@ -1,0 +1,69 @@
+@import "tailwindcss";
+
+/* Strictly namespaced styles under .faioe-scope so importing into any host never affects global website styles */
+.faioe-scope {
+  font-family: 'DM Sans', system-ui, -apple-system, sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+
+.faioe-scope .faioe-display {
+  font-family: 'Plus Jakarta Sans', system-ui, sans-serif;
+}
+
+.faioe-scope .faioe-mono {
+  font-family: 'JetBrains Mono', ui-monospace, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes faioe-orbit-slow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes faioe-orbit-active {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes faioe-core-breathe {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(0.96);
+  }
+  50% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+}
+
+.faioe-orbit-ring {
+  transform-origin: 24px 24px;
+  animation: faioe-orbit-slow 18s linear infinite;
+}
+
+.faioe-orbit-ring-processing {
+  transform-origin: 24px 24px;
+  animation: faioe-orbit-active 2.2s linear infinite;
+}
+
+.faioe-core-pulse {
+  transform-origin: 24px 24px;
+  animation: faioe-core-breathe 2.4s cubic-bezier(0.16, 1, 0.3, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .faioe-orbit-ring,
+  .faioe-orbit-ring-processing,
+  .faioe-core-pulse {
+    animation: none !important;
+  }
+}

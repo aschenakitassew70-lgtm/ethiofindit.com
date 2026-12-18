@@ -1,0 +1,27 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Draft isolated Firestore rules for FINDIT OMNIVERSE namespaces.
+    // Stored separately in /omniverse-infrastructure/configuration/ so existing firestore.rules remains 100% untouched.
+
+    function isOmniverseAdmin() {
+      return request.auth != null &&
+        request.auth.token.email_verified == true &&
+        (
+          exists(/databases/$(database)/documents/admins/$(request.auth.uid)) ||
+          (request.auth.token.email != null && request.auth.token.email.lower() == 'aschenakitassew69@gmail.com')
+        );
+    }
+
+    match /omniverse_agents/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_tasks/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_products/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_suppliers/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_prospects/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_campaigns/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_leads/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_revenue/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_analytics/{docId} { allow read, write: if isOmniverseAdmin(); }
+    match /omniverse_audit_logs/{docId} { allow read: if isOmniverseAdmin(); allow create: if isOmniverseAdmin(); allow update, delete: if false; }
+  }
+}

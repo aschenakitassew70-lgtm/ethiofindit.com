@@ -1,0 +1,3886 @@
+{
+  "entities": {
+    "Category": {
+      "title": "Category",
+      "description": "Product category metadata",
+      "type": "object",
+      "properties": {
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "name_en": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 100
+        },
+        "name_am": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "group_name": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "commission_rate": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "slug",
+        "name_en",
+        "commission_rate"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Marketplace product listing",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "number"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "title_am": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "category_slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "price_etb": {
+          "type": "number"
+        },
+        "stock": {
+          "type": "number"
+        },
+        "moq": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "origin_type": {
+          "type": "string",
+          "enum": [
+            "local",
+            "global"
+          ]
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "description_am": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "seller_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seller_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "seller_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "seller_verified": {
+          "type": "boolean"
+        },
+        "is_featured": {
+          "type": "boolean"
+        },
+        "is_sponsored": {
+          "type": "boolean"
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "approved",
+            "pending",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "title",
+        "category_slug",
+        "price_etb",
+        "approval_status",
+        "seller_uid"
+      ]
+    },
+    "User": {
+      "title": "User",
+      "description": "Private marketplace user account profile",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "role": {
+          "type": "string",
+          "enum": [
+            "buyer",
+            "seller",
+            "admin"
+          ]
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seller_verified": {
+          "type": "boolean"
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "none",
+            "pending",
+            "verified",
+            "rejected"
+          ]
+        }
+      },
+      "required": [
+        "uid",
+        "name",
+        "email",
+        "role",
+        "seller_verified",
+        "verification_status"
+      ]
+    },
+    "SellerProfile": {
+      "title": "SellerProfile",
+      "description": "Independent seller store application and profile",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "user_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "business_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "business_category": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "seller_description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "phone_verified": {
+          "type": "boolean"
+        },
+        "seller_verified": {
+          "type": "boolean"
+        },
+        "application_status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "suspended"
+          ]
+        }
+      },
+      "required": [
+        "uid",
+        "business_name",
+        "business_category",
+        "application_status",
+        "seller_verified"
+      ]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "Customer purchase order with payment verification tracking",
+      "type": "object",
+      "properties": {
+        "order_number": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "buyer_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "buyer_phone": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 40
+        },
+        "delivery_city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "delivery_country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "delivery_address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "total_etb": {
+          "type": "number"
+        },
+        "order_status": {
+          "type": "string",
+          "enum": [
+            "placed",
+            "processing",
+            "shipped",
+            "delivered",
+            "disputed",
+            "cancelled"
+          ]
+        },
+        "payment_status": {
+          "type": "string",
+          "enum": [
+            "pending_verification",
+            "cod_pending",
+            "paid",
+            "rejected",
+            "refunded"
+          ]
+        },
+        "settlement_status": {
+          "type": "string",
+          "enum": [
+            "pending_verification",
+            "held",
+            "released",
+            "refunded"
+          ]
+        }
+      },
+      "required": [
+        "order_number",
+        "buyer_uid",
+        "total_etb",
+        "order_status",
+        "payment_status",
+        "settlement_status"
+      ]
+    },
+    "SellerOrder": {
+      "title": "SellerOrder",
+      "description": "Seller split fulfillment sub-order under an order",
+      "type": "object",
+      "properties": {
+        "seller_order_number": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "seller_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "buyer_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "fulfillment_status": {
+          "type": "string",
+          "enum": [
+            "pending_acceptance",
+            "accepted",
+            "processing",
+            "shipped",
+            "delivered",
+            "cancelled",
+            "refunded"
+          ]
+        },
+        "net_seller_etb": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "seller_order_number",
+        "seller_uid",
+        "fulfillment_status"
+      ]
+    },
+    "ChatThread": {
+      "title": "ChatThread",
+      "description": "Buyer-seller product negotiation thread",
+      "type": "object",
+      "properties": {
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seller_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "product_id": {
+          "type": "number"
+        }
+      },
+      "required": [
+        "buyer_uid",
+        "seller_uid",
+        "product_id"
+      ]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Single message within a chat thread",
+      "type": "object",
+      "properties": {
+        "sender_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "body": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "message_type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "offer",
+            "offer_accepted",
+            "offer_declined"
+          ]
+        }
+      },
+      "required": [
+        "sender_uid",
+        "body",
+        "message_type"
+      ]
+    },
+    "Inquiry": {
+      "title": "Inquiry",
+      "description": "Buyer inquiry sent to a product seller",
+      "type": "object",
+      "properties": {
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seller_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "product_id": {
+          "type": "number"
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1500
+        }
+      },
+      "required": [
+        "buyer_uid",
+        "product_id",
+        "message"
+      ]
+    },
+    "SellerLead": {
+      "title": "SellerLead",
+      "description": "Tracked buyer contact lead for a seller",
+      "type": "object",
+      "properties": {
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seller_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "call",
+            "email",
+            "whatsapp",
+            "chat"
+          ]
+        }
+      },
+      "required": [
+        "buyer_uid",
+        "channel"
+      ]
+    },
+    "WholesaleRFQ": {
+      "title": "WholesaleRFQ",
+      "description": "B2B wholesale request for quotation",
+      "type": "object",
+      "properties": {
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "seller_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "company_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "quoted",
+            "accepted"
+          ]
+        }
+      },
+      "required": [
+        "buyer_uid",
+        "company_name",
+        "quantity",
+        "status"
+      ]
+    },
+    "PlatformSetting": {
+      "title": "PlatformSetting",
+      "description": "Currency rates and marketplace configuration",
+      "type": "object",
+      "properties": {
+        "key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "value": {
+          "type": "string",
+          "maxLength": 256
+        }
+      },
+      "required": [
+        "key",
+        "value"
+      ]
+    },
+    "PromoCode": {
+      "title": "PromoCode",
+      "description": "Checkout promotional discount rules",
+      "type": "object",
+      "properties": {
+        "code": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "discount_type": {
+          "type": "string",
+          "enum": [
+            "percent",
+            "shipping"
+          ]
+        },
+        "discount_value": {
+          "type": "number"
+        },
+        "active": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "code",
+        "discount_type",
+        "discount_value",
+        "active"
+      ]
+    },
+    "AdminRecord": {
+      "title": "AdminRecord",
+      "description": "Authorized Firestore administrator marker",
+      "type": "object",
+      "properties": {
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        }
+      },
+      "required": [
+        "email"
+      ]
+    },
+    "AnalyticsDailyRollup": {
+      "title": "AnalyticsDailyRollup",
+      "description": "Privacy-conscious daily aggregate web traffic, search, geo, and verified revenue metrics (admin-only, zero PII)",
+      "type": "object",
+      "properties": {
+        "date_key": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 32,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "unique_visitors": {
+          "type": "number"
+        },
+        "total_sessions": {
+          "type": "number"
+        },
+        "page_views": {
+          "type": "number"
+        },
+        "searches_count": {
+          "type": "number"
+        },
+        "enquiries_count": {
+          "type": "number"
+        },
+        "confirmed_orders": {
+          "type": "number"
+        },
+        "confirmed_revenue_etb": {
+          "type": "number"
+        },
+        "top_searches_json": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "top_cities_json": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "top_sources_json": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "date_key",
+        "unique_visitors",
+        "total_sessions",
+        "page_views",
+        "confirmed_revenue_etb"
+      ]
+    },
+    "AnalyticsPolicy": {
+      "title": "AnalyticsPolicy",
+      "description": "First-party analytics retention and privacy configuration (admin-only)",
+      "type": "object",
+      "properties": {
+        "retention_days": {
+          "type": "number"
+        },
+        "ga4_enabled": {
+          "type": "boolean"
+        },
+        "dedupe_window_sec": {
+          "type": "number"
+        },
+        "updated_by_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "retention_days",
+        "ga4_enabled",
+        "dedupe_window_sec"
+      ]
+    },
+    "DiscoveryItem": {
+      "title": "DiscoveryItem",
+      "description": "Verified external product/service discovery entry kept strictly separate from FINDIT ETHIO seller inventory",
+      "type": "object",
+      "properties": {
+        "doc_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "department_slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "department_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "category_slug": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "title_am": {
+          "type": "string",
+          "maxLength": 220
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "image_url": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "price_etb": {
+          "type": "number"
+        },
+        "price_display": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seller_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "source_name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "source_domain": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https?://.*"
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "listing_type": {
+          "type": "string",
+          "enum": [
+            "physical",
+            "digital",
+            "service"
+          ]
+        },
+        "source_verified": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_review",
+            "approved",
+            "rejected",
+            "duplicate",
+            "expired"
+          ]
+        },
+        "click_count": {
+          "type": "number"
+        },
+        "discovered_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "last_verified_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "doc_id",
+        "slug",
+        "department_slug",
+        "title",
+        "source_name",
+        "source_url",
+        "listing_type",
+        "status"
+      ]
+    },
+    "DiscoveryRun": {
+      "title": "DiscoveryRun",
+      "description": "Execution log for daily or manual live web product discovery runs (admin-only)",
+      "type": "object",
+      "properties": {
+        "run_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "completed",
+            "failed",
+            "paused"
+          ]
+        },
+        "trigger_type": {
+          "type": "string",
+          "enum": [
+            "scheduled",
+            "manual"
+          ]
+        },
+        "sources_checked": {
+          "type": "number"
+        },
+        "items_found": {
+          "type": "number"
+        },
+        "items_verified": {
+          "type": "number"
+        },
+        "duplicates_skipped": {
+          "type": "number"
+        },
+        "expired_removed": {
+          "type": "number"
+        },
+        "failed_jobs": {
+          "type": "number"
+        },
+        "started_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "finished_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "run_id",
+        "status",
+        "trigger_type",
+        "sources_checked",
+        "items_verified"
+      ]
+    },
+    "DiscoverySource": {
+      "title": "DiscoverySource",
+      "description": "Public website or directory monitored with robots.txt and rate-limit compliance (admin-only)",
+      "type": "object",
+      "properties": {
+        "source_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "domain": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "robots_status": {
+          "type": "string",
+          "enum": [
+            "allowed",
+            "disallowed",
+            "unchecked",
+            "error"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "total_checked": {
+          "type": "number"
+        },
+        "total_verified": {
+          "type": "number"
+        },
+        "last_checked_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "source_id",
+        "name",
+        "domain",
+        "robots_status",
+        "enabled"
+      ]
+    },
+    "DiscoveryApproval": {
+      "title": "DiscoveryApproval",
+      "description": "Admin moderation audit entry for discovered listings (admin-only)",
+      "type": "object",
+      "properties": {
+        "approval_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "item_doc_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "action": {
+          "type": "string",
+          "enum": [
+            "approve",
+            "reject",
+            "duplicate",
+            "verify_seller",
+            "invite_seller",
+            "expire"
+          ]
+        },
+        "new_status": {
+          "type": "string",
+          "enum": [
+            "pending_review",
+            "approved",
+            "rejected",
+            "duplicate",
+            "expired"
+          ]
+        },
+        "admin_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "approval_id",
+        "item_doc_id",
+        "action",
+        "new_status",
+        "admin_uid"
+      ]
+    },
+    "DiscoveryAnalytic": {
+      "title": "DiscoveryAnalytic",
+      "description": "Aggregated category coverage, clicks, and search demand for Today's Finds (admin-only)",
+      "type": "object",
+      "properties": {
+        "metric_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "total_today": {
+          "type": "number"
+        },
+        "pending_count": {
+          "type": "number"
+        },
+        "approved_count": {
+          "type": "number"
+        },
+        "duplicate_count": {
+          "type": "number"
+        },
+        "expired_count": {
+          "type": "number"
+        },
+        "category_counts_json": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "top_clicked_json": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "metric_id",
+        "total_today",
+        "approved_count",
+        "updated_at"
+      ]
+    },
+    "AiCommandAgent": {
+      "title": "AiCommandAgent",
+      "description": "Configuration and telemetry for each FINDIT AI COMMAND CENTER 12-agent OS worker (admin-only)",
+      "type": "object",
+      "properties": {
+        "agent_key": {
+          "type": "string",
+          "enum": [
+            "product_radar",
+            "buyer_request",
+            "seller_acquisition",
+            "seo_traffic",
+            "marketing",
+            "sales",
+            "revenue",
+            "market_scout",
+            "product_intelligence",
+            "product_import",
+            "seo_domination",
+            "traffic_generation",
+            "customer_intelligence",
+            "price_intelligence",
+            "content_creator",
+            "revenue_optimization",
+            "customer_support",
+            "executive_director"
+          ]
+        },
+        "permission_mode": {
+          "type": "string",
+          "enum": [
+            "READ",
+            "PROPOSE",
+            "EXECUTE"
+          ]
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "daily_budget_usd": {
+          "type": "number"
+        },
+        "cache_ttl_minutes": {
+          "type": "number"
+        },
+        "total_runs": {
+          "type": "number"
+        },
+        "last_run_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "last_status": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "running",
+            "ok",
+            "error",
+            "paused"
+          ]
+        }
+      },
+      "required": [
+        "agent_key",
+        "permission_mode",
+        "enabled",
+        "last_status"
+      ]
+    },
+    "AiCommandProposal": {
+      "title": "AiCommandProposal",
+      "description": "Human-approval queue item proposed by AI Command Center agents (admin-only)",
+      "type": "object",
+      "properties": {
+        "proposal_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "agent_key": {
+          "type": "string",
+          "enum": [
+            "product_radar",
+            "buyer_request",
+            "seller_acquisition",
+            "seo_traffic",
+            "marketing",
+            "sales",
+            "revenue",
+            "market_scout",
+            "product_intelligence",
+            "product_import",
+            "seo_domination",
+            "traffic_generation",
+            "customer_intelligence",
+            "price_intelligence",
+            "content_creator",
+            "revenue_optimization",
+            "customer_support",
+            "executive_director"
+          ]
+        },
+        "approval_type": {
+          "type": "string",
+          "enum": [
+            "standard",
+            "financial_transaction",
+            "supplier_contract",
+            "refund",
+            "publish_unverified_product",
+            "payment_settings_change"
+          ]
+        },
+        "requires_human_approval": {
+          "type": "boolean"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "approved",
+            "rejected",
+            "executed"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "proposal_id",
+        "agent_key",
+        "approval_type",
+        "requires_human_approval",
+        "title",
+        "status"
+      ]
+    },
+    "AiCommandTask": {
+      "title": "AiCommandTask",
+      "description": "Scheduled autonomous queue task executed by the 24/7 AI Command Center scheduler (admin-only)",
+      "type": "object",
+      "properties": {
+        "task_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "agent_key": {
+          "type": "string",
+          "enum": [
+            "product_radar",
+            "buyer_request",
+            "seller_acquisition",
+            "seo_traffic",
+            "marketing",
+            "sales",
+            "revenue",
+            "market_scout",
+            "product_intelligence",
+            "product_import",
+            "seo_domination",
+            "traffic_generation",
+            "customer_intelligence",
+            "price_intelligence",
+            "content_creator",
+            "revenue_optimization",
+            "customer_support",
+            "executive_director"
+          ]
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "running",
+            "completed",
+            "failed"
+          ]
+        },
+        "priority": {
+          "type": "number"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "result_summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "error_message": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "scheduled_for": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "task_id",
+        "agent_key",
+        "title",
+        "status"
+      ]
+    },
+    "AiCommandDailyReport": {
+      "title": "AiCommandDailyReport",
+      "description": "Executive Director AI daily operational & verified revenue summary snapshot (admin-only)",
+      "type": "object",
+      "properties": {
+        "report_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "report_date": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "summary_en": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "summary_am": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "tasks_completed": {
+          "type": "number"
+        },
+        "tasks_failed": {
+          "type": "number"
+        },
+        "verified_revenue_etb": {
+          "type": "number"
+        },
+        "ai_cost_usd": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "report_id",
+        "report_date",
+        "tasks_completed",
+        "verified_revenue_etb"
+      ]
+    },
+    "AiCommandBuyerRequest": {
+      "title": "AiCommandBuyerRequest",
+      "description": "Customer product request matched with verified suppliers upon explicit consent",
+      "type": "object",
+      "properties": {
+        "request_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "product_query": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "quantity": {
+          "type": "number"
+        },
+        "consent_granted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "open",
+            "matched",
+            "quoted",
+            "completed",
+            "cancelled"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "request_id",
+        "buyer_uid",
+        "product_query",
+        "quantity",
+        "consent_granted",
+        "status"
+      ]
+    },
+    "AiCommandLog": {
+      "title": "AiCommandLog",
+      "description": "Audit and error log for FINDIT AI COMMAND CENTER operations (admin-only)",
+      "type": "object",
+      "properties": {
+        "log_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "agent_key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "permission_mode": {
+          "type": "string",
+          "enum": [
+            "READ",
+            "PROPOSE",
+            "EXECUTE"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "blocked",
+            "error"
+          ]
+        },
+        "cost_usd": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "log_id",
+        "agent_key",
+        "permission_mode",
+        "action",
+        "status"
+      ]
+    },
+    "MoneyHunterOffer": {
+      "title": "MoneyHunterOffer",
+      "description": "Verified publicly discovered motorcycle offer tracked by FINDIT MONEY HUNTER AI",
+      "type": "object",
+      "properties": {
+        "offer_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "model_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 180
+        },
+        "category": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "price_etb": {
+          "type": "number"
+        },
+        "price_display": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "condition": {
+          "type": "string",
+          "enum": [
+            "new",
+            "used",
+            "refurbished",
+            "unknown"
+          ]
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "seller_name": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "source_url": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1000,
+          "pattern": "^https?://.*"
+        },
+        "availability_verified": {
+          "type": "boolean"
+        },
+        "commission_rate": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "discovered",
+            "verified",
+            "approved",
+            "paused",
+            "expired"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "offer_id",
+        "model_name",
+        "source_url",
+        "availability_verified",
+        "status"
+      ]
+    },
+    "MoneyHunterSeller": {
+      "title": "MoneyHunterSeller",
+      "description": "Motorcycle supplier/dealer partnership prospect and commission agreement record (admin-only PII)",
+      "type": "object",
+      "properties": {
+        "seller_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "business_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "partnership_status": {
+          "type": "string",
+          "enum": [
+            "discovered",
+            "invitation_pending_approval",
+            "approved_to_invite",
+            "invited",
+            "partner_agreed",
+            "declined"
+          ]
+        },
+        "agreed_commission_rate": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "seller_id",
+        "business_name",
+        "partnership_status"
+      ]
+    },
+    "MoneyHunterBuyer": {
+      "title": "MoneyHunterBuyer",
+      "description": "Consented motorcycle buyer inquiry for Ethiopia matching",
+      "type": "object",
+      "properties": {
+        "buyer_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "buyer_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "preferred_model": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "budget_etb": {
+          "type": "number"
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "consent_granted": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "new",
+            "matched",
+            "intro_pending_approval",
+            "connected",
+            "sale_confirmed",
+            "closed"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "buyer_id",
+        "preferred_model",
+        "budget_etb",
+        "consent_granted",
+        "status"
+      ]
+    },
+    "MoneyHunterCommission": {
+      "title": "MoneyHunterCommission",
+      "description": "Admin-confirmed motorcycle referral sales and received commission ledger (admin-only)",
+      "type": "object",
+      "properties": {
+        "commission_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "offer_id": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "sale_amount_etb": {
+          "type": "number"
+        },
+        "commission_etb": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending_sale_approval",
+            "sale_confirmed",
+            "commission_received",
+            "cancelled"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "commission_id",
+        "sale_amount_etb",
+        "commission_etb",
+        "status"
+      ]
+    },
+    "MoneyHunterLog": {
+      "title": "MoneyHunterLog",
+      "description": "Execution, outreach, error, and AI cost telemetry for MONEY HUNTER AI (admin-only)",
+      "type": "object",
+      "properties": {
+        "log_id": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 128
+        },
+        "event_type": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warning",
+            "error"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "log_id",
+        "event_type",
+        "status",
+        "message"
+      ]
+    },
+    "MoneyBridgeRequest": {
+      "title": "MoneyBridgeRequest",
+      "description": "Public or authenticated buyer demand request submitted via FINDIT MONEY BRIDGE 2070",
+      "type": "object",
+      "properties": {
+        "request_uid": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 64
+        },
+        "buyer_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "product_or_service": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 2500
+        },
+        "country": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "delivery_destination": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "budget_amount": {
+          "type": "number",
+          "minimum": 0
+        },
+        "budget_currency": {
+          "type": "string",
+          "enum": [
+            "ETB",
+            "USD",
+            "EUR"
+          ]
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "preferred_delivery_date": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "contact_info": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160
+        },
+        "language": {
+          "type": "string",
+          "enum": [
+            "en",
+            "am"
+          ]
+        },
+        "attachment_url": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "pipeline_stage": {
+          "type": "string",
+          "enum": [
+            "NEW REQUEST",
+            "RESEARCHING",
+            "SUPPLIERS DISCOVERED",
+            "OFFERS COMPARED",
+            "BUYER MATCHED",
+            "SELLER CONTACTED WITH APPROVAL",
+            "COMMISSION AGREEMENT",
+            "BUYER CONFIRMATION",
+            "TRANSACTION IN PROGRESS",
+            "PAYMENT VERIFIED",
+            "COMMISSION RECEIVED",
+            "COMPLETED"
+          ]
+        },
+        "consent_granted": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "request_uid",
+        "product_or_service",
+        "country",
+        "delivery_destination",
+        "budget_currency",
+        "quantity",
+        "contact_info",
+        "pipeline_stage",
+        "consent_granted",
+        "created_at"
+      ]
+    },
+    "MoneyBridgeSupplier": {
+      "title": "MoneyBridgeSupplier",
+      "description": "Discovered real supplier offer with provenance URL, MOQ, verification, and approval status (admin-only)",
+      "type": "object",
+      "properties": {
+        "supplier_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "request_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "supplier_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "retrieved_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "unit_price_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "shipping_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "moq": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "verified_marketplace",
+            "public_web_unverified",
+            "duplicate_flagged",
+            "suspicious_flagged"
+          ]
+        },
+        "source_confidence": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "approved_for_contact": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "supplier_uid",
+        "request_uid",
+        "supplier_name",
+        "verification_status",
+        "retrieved_at"
+      ]
+    },
+    "MoneyBridgeOpportunity": {
+      "title": "MoneyBridgeOpportunity",
+      "description": "Calculated commercial opportunity with margin, risk tier, priority score, and human approval gate (admin-only)",
+      "type": "object",
+      "properties": {
+        "opp_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "request_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 240
+        },
+        "risk_tier": {
+          "type": "string",
+          "enum": [
+            "low",
+            "medium",
+            "high",
+            "verify"
+          ]
+        },
+        "priority_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "buyer_budget_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "supplier_price_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "potential_commission_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "estimated_net_proceeds_etb": {
+          "type": "number"
+        },
+        "pipeline_stage": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "human_approved": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "opp_uid",
+        "title",
+        "risk_tier",
+        "priority_score",
+        "human_approved",
+        "created_at"
+      ]
+    },
+    "OpsAgent": {
+      "title": "OpsAgent",
+      "description": "24/7 AI Workforce agent state and heartbeat (admin-only)",
+      "type": "object",
+      "properties": {
+        "agent_key": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "display_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "live",
+            "paused",
+            "stopped",
+            "error",
+            "standby"
+          ]
+        },
+        "runs_today": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "errors_today": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "last_run_at": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "last_summary": {
+          "type": "string",
+          "maxLength": 1000
+        }
+      },
+      "required": [
+        "agent_key",
+        "display_name",
+        "status",
+        "runs_today",
+        "errors_today"
+      ]
+    },
+    "OpsActivityLog": {
+      "title": "OpsActivityLog",
+      "description": "Chronological execution log for autonomous 24/7 agents (admin-only)",
+      "type": "object",
+      "properties": {
+        "log_uid": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "agent_key": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "agent_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "task_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "data_source": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "execution_status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warning",
+            "error",
+            "skipped",
+            "awaiting_approval"
+          ]
+        },
+        "result_summary": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "failure_reason": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "log_uid",
+        "agent_key",
+        "task_name",
+        "execution_status",
+        "created_at"
+      ]
+    },
+    "AuthoritativeRevenueEntry": {
+      "title": "AuthoritativeRevenueEntry",
+      "description": "Single authoritative revenue ledger separating forecast, pending, negotiated, invoiced, confirmed cash, and withdrawable balance (admin-only)",
+      "type": "object",
+      "properties": {
+        "ledger_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "channel_code": {
+          "type": "string",
+          "enum": [
+            "A",
+            "B",
+            "C",
+            "D",
+            "E",
+            "F",
+            "G",
+            "H",
+            "I",
+            "J"
+          ]
+        },
+        "source_reference": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 160
+        },
+        "stage": {
+          "type": "string",
+          "enum": [
+            "forecast",
+            "pending_commission",
+            "negotiated_deal",
+            "invoice_issued",
+            "confirmed_payment",
+            "withdrawable_balance"
+          ]
+        },
+        "amount_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "payment_gateway": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payment_reference": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "verified_by": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ledger_uid",
+        "channel_code",
+        "source_reference",
+        "stage",
+        "amount_etb",
+        "created_at"
+      ]
+    },
+    "FirstMoneyPartner": {
+      "title": "FirstMoneyPartner",
+      "description": "Free supplier partnership and signed commission protection agreement (admin-only read due to contact metadata)",
+      "type": "object",
+      "properties": {
+        "partner_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "business_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "product_scope": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "referral_code": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "agreed_commission_pct": {
+          "type": "number",
+          "minimum": 0.5,
+          "maximum": 25
+        },
+        "commission_payer": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "partnership_status": {
+          "type": "string",
+          "enum": [
+            "draft_pending_approval",
+            "approved_to_invite",
+            "partner_signed",
+            "declined"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "partner_uid",
+        "business_name",
+        "referral_code",
+        "agreed_commission_pct",
+        "partnership_status",
+        "created_at"
+      ]
+    },
+    "ShareableOpportunity": {
+      "title": "ShareableOpportunity",
+      "description": "Public SEO-friendly shareable commercial opportunity page (zero PII, only public when status is approved)",
+      "type": "object",
+      "properties": {
+        "opp_slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80,
+          "pattern": "^[a-z0-9\\-]+$"
+        },
+        "opp_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "title_en": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "title_am": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "supplier_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "supplier_city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "supplier_verified": {
+          "type": "boolean"
+        },
+        "price_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "referral_code": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "commercial_terms": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "draft_pending_approval",
+            "approved",
+            "paused",
+            "closed"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "opp_slug",
+        "opp_uid",
+        "title_en",
+        "supplier_name",
+        "price_etb",
+        "status",
+        "created_at"
+      ]
+    },
+    "FirstMoneyInquiry": {
+      "title": "FirstMoneyInquiry",
+      "description": "Consent-gated buyer quote inquiry on a shareable opportunity page (owner/admin read only for PII isolation)",
+      "type": "object",
+      "properties": {
+        "inquiry_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyer_uid": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "opp_slug": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 80
+        },
+        "buyer_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "buyer_location": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "quantity": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "budget_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "contact_info": {
+          "type": "string",
+          "minLength": 4,
+          "maxLength": 160
+        },
+        "consent_granted": {
+          "type": "boolean"
+        },
+        "closing_stage": {
+          "type": "string",
+          "enum": [
+            "inquiry_received",
+            "supplier_notified",
+            "quote_sent",
+            "buyer_accepted",
+            "payment_confirmed",
+            "commission_received"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "inquiry_uid",
+        "opp_slug",
+        "buyer_name",
+        "quantity",
+        "contact_info",
+        "consent_granted",
+        "closing_stage",
+        "created_at"
+      ]
+    },
+    "DealConnectorRequirement": {
+      "title": "DealConnectorRequirement",
+      "description": "Synced or manual seller requirement indexed by AI Deal Connector 2070 (admin-only PII protection)",
+      "type": "object",
+      "properties": {
+        "req_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "seller_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "title_en": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "category_slug": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "asking_price_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "commission_model": {
+          "type": "string",
+          "enum": [
+            "seller_pct",
+            "fixed_referral",
+            "lead_fee",
+            "featured_listing",
+            "sourcing_fee"
+          ]
+        },
+        "commission_pct": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 35
+        },
+        "city": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "archived"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "req_uid",
+        "seller_name",
+        "title_en",
+        "asking_price_etb",
+        "commission_model",
+        "status",
+        "created_at"
+      ]
+    },
+    "DealConnectorDeal": {
+      "title": "DealConnectorDeal",
+      "description": "Persistent 10-stage deal record shared across all 5 AI Deal Connector agents (admin-only)",
+      "type": "object",
+      "properties": {
+        "deal_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "buyer_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "seller_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "product_title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "expected_tx_value_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "proposed_commission_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "agreed_commission_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "verified_commission_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "commission_status": {
+          "type": "string",
+          "enum": [
+            "potential",
+            "agreed",
+            "awaiting_payment",
+            "verified_received",
+            "disputed_cancelled"
+          ]
+        },
+        "pipeline_stage": {
+          "type": "string",
+          "enum": [
+            "DISCOVERED",
+            "MATCHED",
+            "SELLER CONTACTED",
+            "SELLER CONFIRMED",
+            "BUYER CONTACTED",
+            "NEGOTIATING",
+            "DEAL AGREED",
+            "TRANSACTION COMPLETED",
+            "COMMISSION DUE",
+            "PAYMENT VERIFIED"
+          ]
+        },
+        "is_test_deal": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "deal_uid",
+        "buyer_name",
+        "seller_name",
+        "product_title",
+        "commission_status",
+        "pipeline_stage",
+        "is_test_deal",
+        "updated_at"
+      ]
+    },
+    "DealConnectorMessage": {
+      "title": "DealConnectorMessage",
+      "description": "Human-approved seller/buyer communication draft record (admin-only)",
+      "type": "object",
+      "properties": {
+        "msg_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deal_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "recipient_role": {
+          "type": "string",
+          "enum": [
+            "seller",
+            "buyer"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "copy_ready",
+            "whatsapp_link",
+            "email",
+            "sms",
+            "share_link"
+          ]
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "pending_human_approval",
+            "approved_ready",
+            "sent_confirmed",
+            "declined"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "msg_uid",
+        "deal_uid",
+        "recipient_role",
+        "channel",
+        "approval_status",
+        "created_at"
+      ]
+    },
+    "GlobalOpportunity": {
+      "title": "GlobalOpportunity",
+      "description": "Supply/service/business opportunity discovered by Agent One Global Scout",
+      "type": "object",
+      "properties": {
+        "opp_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "category_group": {
+          "type": "string",
+          "enum": [
+            "products",
+            "services",
+            "business_opportunities"
+          ]
+        },
+        "source_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "source_url": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "market_region": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "supplier_name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "price_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "verification_status": {
+          "type": "string",
+          "enum": [
+            "verified",
+            "needs_verification",
+            "stale",
+            "duplicate"
+          ]
+        },
+        "owner_agent": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "discovered_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "opp_uid",
+        "title",
+        "category_group",
+        "source_name",
+        "country",
+        "verification_status",
+        "owner_agent",
+        "discovered_at"
+      ]
+    },
+    "GlobalSupplier": {
+      "title": "GlobalSupplier",
+      "description": "Verified supplier/company dossier indexed by Global Scout (admin-only)",
+      "type": "object",
+      "properties": {
+        "supplier_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "supplier_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "source_reliability": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "supplier_uid",
+        "supplier_name",
+        "country",
+        "source_reliability",
+        "created_at"
+      ]
+    },
+    "GlobalBuyer": {
+      "title": "GlobalBuyer",
+      "description": "Qualified business buyer record discovered by Customer Hunter (admin-only PII protection)",
+      "type": "object",
+      "properties": {
+        "buyer_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organization_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "consent_granted": {
+          "type": "boolean"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "buyer_uid",
+        "organization_name",
+        "country",
+        "consent_granted",
+        "created_at"
+      ]
+    },
+    "CustomerRequirement": {
+      "title": "CustomerRequirement",
+      "description": "Business buying requirement found by Agent Two Customer Hunter",
+      "type": "object",
+      "properties": {
+        "req_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "organization_name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "required_item": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "country": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "budget_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "consent_granted": {
+          "type": "boolean"
+        },
+        "owner_agent": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "discovered_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "req_uid",
+        "organization_name",
+        "required_item",
+        "country",
+        "consent_granted",
+        "owner_agent",
+        "discovered_at"
+      ]
+    },
+    "OpportunityMatch": {
+      "title": "OpportunityMatch",
+      "description": "Matched supply-to-demand pair connecting Global Scout and Customer Hunter",
+      "type": "object",
+      "properties": {
+        "match_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "opp_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "req_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "priority_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "match_uid",
+        "opp_uid",
+        "req_uid",
+        "priority_score",
+        "created_at"
+      ]
+    },
+    "BrokerDeal": {
+      "title": "BrokerDeal",
+      "description": "End-to-end commercial brokerage deal managed by Agent Three Deal Broker (admin-only)",
+      "type": "object",
+      "properties": {
+        "deal_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "attribution_id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 220
+        },
+        "current_stage": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "transaction_value_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "agreed_fee_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "verified_received_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "is_test_transaction": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "deal_uid",
+        "attribution_id",
+        "title",
+        "current_stage",
+        "is_test_transaction",
+        "updated_at"
+      ]
+    },
+    "BrokerMessage": {
+      "title": "BrokerMessage",
+      "description": "Human-approved brokerage outreach message draft (admin-only)",
+      "type": "object",
+      "properties": {
+        "msg_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deal_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "recipient_role": {
+          "type": "string",
+          "enum": [
+            "supplier",
+            "buyer"
+          ]
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "pending_human_approval",
+            "approved_ready",
+            "sent_confirmed",
+            "declined"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "msg_uid",
+        "deal_uid",
+        "recipient_role",
+        "approval_status",
+        "created_at"
+      ]
+    },
+    "CommissionAgreement": {
+      "title": "CommissionAgreement",
+      "description": "Transparent brokerage fee agreement with payer and evidence (admin-only)",
+      "type": "object",
+      "properties": {
+        "agreement_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deal_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "commission_type": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "agreed_fee_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "payer": {
+          "type": "string",
+          "enum": [
+            "supplier",
+            "buyer",
+            "split"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "agreement_uid",
+        "deal_uid",
+        "commission_type",
+        "agreed_fee_etb",
+        "payer",
+        "created_at"
+      ]
+    },
+    "CommissionLedgerRecord": {
+      "title": "CommissionLedgerRecord",
+      "description": "Brokerage commission ledger with dispute and payment verification status (admin-only)",
+      "type": "object",
+      "properties": {
+        "ledger_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "deal_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64
+        },
+        "commission_due_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "verified_received_etb": {
+          "type": "number",
+          "minimum": 0
+        },
+        "is_test_transaction": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ledger_uid",
+        "deal_uid",
+        "commission_due_etb",
+        "verified_received_etb",
+        "is_test_transaction",
+        "updated_at"
+      ]
+    },
+    "AgentJob": {
+      "title": "AgentJob",
+      "description": "Durable idempotent job queue entry shared across the Three-Broker agents (admin-only)",
+      "type": "object",
+      "properties": {
+        "job_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_key": {
+          "type": "string",
+          "enum": [
+            "global_scout",
+            "customer_hunter",
+            "deal_broker"
+          ]
+        },
+        "job_type": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "queued",
+            "running",
+            "interrupted",
+            "completed",
+            "failed"
+          ]
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "job_uid",
+        "agent_key",
+        "job_type",
+        "status",
+        "updated_at"
+      ]
+    },
+    "AgentActivityLog": {
+      "title": "AgentActivityLog",
+      "description": "Immutable activity and error audit record for the Three-Broker agents (admin-only)",
+      "type": "object",
+      "properties": {
+        "log_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "agent_key": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "action_type": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "log_uid",
+        "agent_key",
+        "action_type",
+        "summary",
+        "created_at"
+      ]
+    },
+    "SourceRegistryEntry": {
+      "title": "SourceRegistryEntry",
+      "description": "Authorized API/web source reliability and rate limit registry (admin-only)",
+      "type": "object",
+      "properties": {
+        "source_uid": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 64,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "reliability_score": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 100
+        },
+        "enabled": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "source_uid",
+        "name",
+        "reliability_score",
+        "enabled"
+      ]
+    },
+    "AgentPerformanceMetric": {
+      "title": "AgentPerformanceMetric",
+      "description": "Agent runtime counters, pause/resume status, and summary state (admin-only)",
+      "type": "object",
+      "properties": {
+        "agent_key": {
+          "type": "string",
+          "enum": [
+            "global_scout",
+            "customer_hunter",
+            "deal_broker"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused"
+          ]
+        },
+        "runs_total": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "items_processed": {
+          "type": "integer",
+          "minimum": 0
+        }
+      },
+      "required": [
+        "agent_key",
+        "status",
+        "runs_total",
+        "items_processed"
+      ]
+    },
+    "AutonomousWorker": {
+      "title": "AutonomousWorker",
+      "description": "Scheduled autonomous backend worker status (admin-only)",
+      "type": "object",
+      "properties": {
+        "worker_key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 140
+        },
+        "department": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "idle",
+            "running",
+            "paused",
+            "failed"
+          ]
+        },
+        "total_runs": {
+          "type": "number"
+        },
+        "total_published": {
+          "type": "number"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "worker_key",
+        "name",
+        "status"
+      ]
+    },
+    "AutonomousJob": {
+      "title": "AutonomousJob",
+      "description": "Persistent autonomous queue task (admin-only)",
+      "type": "object",
+      "properties": {
+        "job_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "worker_key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "job_type": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "pending",
+            "running",
+            "completed",
+            "failed",
+            "dead_letter"
+          ]
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "job_uid",
+        "worker_key",
+        "status"
+      ]
+    },
+    "AutonomousJobHistoryEntry": {
+      "title": "AutonomousJobHistoryEntry",
+      "description": "Immutable execution history record (admin-only)",
+      "type": "object",
+      "properties": {
+        "history_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "worker_key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "completed",
+            "failed"
+          ]
+        },
+        "summary": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "history_uid",
+        "worker_key",
+        "status"
+      ]
+    },
+    "InventoryAcquisitionRecord": {
+      "title": "InventoryAcquisitionRecord",
+      "description": "Tracked product acquisition record (admin-only)",
+      "type": "object",
+      "properties": {
+        "acq_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "category_slug": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "discovered",
+            "awaiting_admin_approval",
+            "published",
+            "duplicated",
+            "rejected"
+          ]
+        },
+        "source_verified": {
+          "type": "boolean"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "acq_uid",
+        "title",
+        "status"
+      ]
+    },
+    "InventoryGrowthMetric": {
+      "title": "InventoryGrowthMetric",
+      "description": "Daily real inventory growth snapshot (admin-only)",
+      "type": "object",
+      "properties": {
+        "metric_date": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "total_published_products": {
+          "type": "number"
+        },
+        "added_today": {
+          "type": "number"
+        },
+        "actual_revenue_etb": {
+          "type": "number"
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "metric_date",
+        "total_published_products"
+      ]
+    },
+    "ProductSourceRegistryEntry": {
+      "title": "ProductSourceRegistryEntry",
+      "description": "Authorized inventory source registry entry (admin-only)",
+      "type": "object",
+      "properties": {
+        "source_key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "name": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "is_authorized": {
+          "type": "boolean"
+        },
+        "auto_publish_allowed": {
+          "type": "boolean"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "active",
+            "paused",
+            "disabled"
+          ]
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "source_key",
+        "name",
+        "status"
+      ]
+    },
+    "ProductVerificationRecord": {
+      "title": "ProductVerificationRecord",
+      "description": "Audit record of product verification checks (admin-only)",
+      "type": "object",
+      "properties": {
+        "ver_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "acq_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "overall_status": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "verified_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "ver_uid",
+        "acq_uid",
+        "overall_status"
+      ]
+    },
+    "SupplierRegistryEntry": {
+      "title": "SupplierRegistryEntry",
+      "description": "Discovered or verified supplier profile (admin-only)",
+      "type": "object",
+      "properties": {
+        "supplier_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "business_name": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "verification_status": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "products_linked": {
+          "type": "number"
+        },
+        "last_seen_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "supplier_uid",
+        "business_name",
+        "verification_status"
+      ]
+    },
+    "BuyerDemandSignal": {
+      "title": "BuyerDemandSignal",
+      "description": "Buyer search or unmatched demand signal (admin-only)",
+      "type": "object",
+      "properties": {
+        "signal_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "query_text": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "search_count": {
+          "type": "number"
+        },
+        "is_unmatched": {
+          "type": "boolean"
+        },
+        "last_seen_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "signal_uid",
+        "query_text"
+      ]
+    },
+    "CommercialMatchRecord": {
+      "title": "CommercialMatchRecord",
+      "description": "Autonomous buyer-product-supplier commercial match (admin-only)",
+      "type": "object",
+      "properties": {
+        "match_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "product_title": {
+          "type": "string",
+          "maxLength": 180
+        },
+        "projected_commission_etb": {
+          "type": "number"
+        },
+        "opportunity_score": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "qualified",
+            "approved",
+            "rejected",
+            "converted",
+            "expired"
+          ]
+        }
+      },
+      "required": [
+        "match_uid",
+        "product_title",
+        "status"
+      ]
+    },
+    "SellerAcquisitionLead": {
+      "title": "SellerAcquisitionLead",
+      "description": "Prospective seller invitation gated by admin approval (admin-only)",
+      "type": "object",
+      "properties": {
+        "lead_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "business_name": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "approval_status": {
+          "type": "string",
+          "enum": [
+            "awaiting_admin_approval",
+            "approved",
+            "rejected",
+            "opted_out"
+          ]
+        },
+        "outreach_status": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "lead_uid",
+        "business_name",
+        "approval_status"
+      ]
+    },
+    "AutonomousHeartbeat": {
+      "title": "AutonomousHeartbeat",
+      "description": "Watchdog heartbeat telemetry record (admin-only)",
+      "type": "object",
+      "properties": {
+        "heartbeat_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "component": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "ok",
+            "warning",
+            "error"
+          ]
+        },
+        "published_products_count": {
+          "type": "number"
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "heartbeat_uid",
+        "component",
+        "status"
+      ]
+    },
+    "AutonomousErrorRecord": {
+      "title": "AutonomousErrorRecord",
+      "description": "Watchdog escalated runtime error (admin-only)",
+      "type": "object",
+      "properties": {
+        "error_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "worker_key": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "severity": {
+          "type": "string",
+          "enum": [
+            "warning",
+            "critical"
+          ]
+        },
+        "message": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "error_uid",
+        "worker_key",
+        "severity"
+      ]
+    },
+    "SystemHealthSnapshot": {
+      "title": "SystemHealthSnapshot",
+      "description": "Current autonomous system health snapshot (admin-only)",
+      "type": "object",
+      "properties": {
+        "health_id": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "overall_status": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "queue_depth": {
+          "type": "number"
+        },
+        "summary_message": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "updated_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "health_id",
+        "overall_status"
+      ]
+    },
+    "RevenueTransactionRecord": {
+      "title": "RevenueTransactionRecord",
+      "description": "Strictly verified collected cash revenue transaction (admin-only)",
+      "type": "object",
+      "properties": {
+        "tx_uid": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payment_gateway": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "payment_reference": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "amount_etb": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "confirmed",
+            "refunded"
+          ]
+        },
+        "created_at": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "required": [
+        "tx_uid",
+        "payment_gateway",
+        "amount_etb",
+        "status"
+      ]
+    }
+  },
+  "firestore": {
+    "/categories/{categoryId}": {
+      "schema": "Category",
+      "description": "Product categories in the marketplace"
+    },
+    "/products/{productId}": {
+      "schema": "Product",
+      "description": "Marketplace products and listings"
+    },
+    "/users/{userId}": {
+      "schema": "User",
+      "description": "Private user profiles and roles"
+    },
+    "/seller_profiles/{sellerId}": {
+      "schema": "SellerProfile",
+      "description": "Seller onboarding applications and store profiles"
+    },
+    "/orders/{orderId}": {
+      "schema": "Order",
+      "description": "Customer orders and payment verification tracking"
+    },
+    "/orders/{orderId}/seller_orders/{sellerOrderId}": {
+      "schema": "SellerOrder",
+      "description": "Seller-specific split fulfillment sub-orders"
+    },
+    "/chat_threads/{threadId}": {
+      "schema": "ChatThread",
+      "description": "Buyer-seller direct chat threads"
+    },
+    "/chat_threads/{threadId}/messages/{messageId}": {
+      "schema": "ChatMessage",
+      "description": "Messages inside a buyer-seller thread"
+    },
+    "/inquiries/{inquiryId}": {
+      "schema": "Inquiry",
+      "description": "Customer inquiries routed to sellers"
+    },
+    "/seller_leads/{leadId}": {
+      "schema": "SellerLead",
+      "description": "Buyer contact click leads"
+    },
+    "/wholesale_rfqs/{rfqId}": {
+      "schema": "WholesaleRFQ",
+      "description": "Wholesale B2B requests for quotation"
+    },
+    "/platform_settings/{settingId}": {
+      "schema": "PlatformSetting",
+      "description": "Exchange rates and platform fee settings"
+    },
+    "/promo_codes/{code}": {
+      "schema": "PromoCode",
+      "description": "Promotional discount codes"
+    },
+    "/admins/{adminUid}": {
+      "schema": "AdminRecord",
+      "description": "Firestore admin allowlist records"
+    },
+    "/analytics_daily/{dateKey}": {
+      "schema": "AnalyticsDailyRollup",
+      "description": "Admin-only aggregated daily traffic and revenue intelligence (zero PII)"
+    },
+    "/analytics_policies/{policyId}": {
+      "schema": "AnalyticsPolicy",
+      "description": "Admin-only analytics retention and consent settings"
+    },
+    "/discoveryItems/{itemId}": {
+      "schema": "DiscoveryItem",
+      "description": "Live web-discovered listings shown in Today's Finds once approved by admin"
+    },
+    "/discoveryRuns/{runId}": {
+      "schema": "DiscoveryRun",
+      "description": "Admin-only audit log of automated/manual live discovery runs"
+    },
+    "/discoverySources/{sourceId}": {
+      "schema": "DiscoverySource",
+      "description": "Admin-only registry of public sources and robots.txt compliance status"
+    },
+    "/discoveryApprovals/{approvalId}": {
+      "schema": "DiscoveryApproval",
+      "description": "Admin-only approval/rejection/duplicate history for discovered items"
+    },
+    "/discoveryAnalytics/{metricId}": {
+      "schema": "DiscoveryAnalytic",
+      "description": "Admin-only category coverage and click analytics for Today's Finds"
+    },
+    "/ai_command_agents/{agentId}": {
+      "schema": "AiCommandAgent",
+      "description": "Admin-only configuration and runtime status for the 12 AI Command OS agents"
+    },
+    "/ai_command_proposals/{proposalId}": {
+      "schema": "AiCommandProposal",
+      "description": "Admin-only approval queue for financial, contract, refund, unverified listing, and fee changes"
+    },
+    "/ai_command_buyer_requests/{requestId}": {
+      "schema": "AiCommandBuyerRequest",
+      "description": "Customer product sourcing requests with explicit buyer contact consent"
+    },
+    "/ai_command_logs/{logId}": {
+      "schema": "AiCommandLog",
+      "description": "Admin-only AI Command audit, cost, and error trail"
+    },
+    "/ai_command_tasks/{taskId}": {
+      "schema": "AiCommandTask",
+      "description": "Admin-only 24/7 autonomous task queue executed on scheduled cycles"
+    },
+    "/ai_command_daily_reports/{reportId}": {
+      "schema": "AiCommandDailyReport",
+      "description": "Admin-only Executive Director AI daily business performance reports"
+    },
+    "/money_hunter_offers/{offerId}": {
+      "schema": "MoneyHunterOffer",
+      "description": "Discovered Ethiopian motorcycle offers tracked by MONEY HUNTER AI"
+    },
+    "/money_hunter_sellers/{sellerId}": {
+      "schema": "MoneyHunterSeller",
+      "description": "Admin-only motorcycle dealer prospects and agreed referral commission terms"
+    },
+    "/money_hunter_buyers/{buyerId}": {
+      "schema": "MoneyHunterBuyer",
+      "description": "Consented motorcycle buyer inquiries and match states"
+    },
+    "/money_hunter_commissions/{commissionId}": {
+      "schema": "MoneyHunterCommission",
+      "description": "Admin-only confirmed motorcycle sales and referral commission payouts"
+    },
+    "/money_hunter_logs/{logId}": {
+      "schema": "MoneyHunterLog",
+      "description": "Admin-only MONEY HUNTER AI run, click, and error activity logs"
+    },
+    "/money_bridge_requests/{requestId}": {
+      "schema": "MoneyBridgeRequest",
+      "description": "FINDIT MONEY BRIDGE 2070 buyer demand capture requests"
+    },
+    "/money_bridge_suppliers/{supplierId}": {
+      "schema": "MoneyBridgeSupplier",
+      "description": "Admin-only discovered supplier offers with verification provenance"
+    },
+    "/money_bridge_opportunities/{oppId}": {
+      "schema": "MoneyBridgeOpportunity",
+      "description": "Admin-only ranked commercial opportunities with calculator breakdown"
+    },
+    "/ops_agents/{agentId}": {
+      "schema": "OpsAgent",
+      "description": "Admin-only 24/7 autonomous workforce agent states"
+    },
+    "/ops_activity_logs/{logId}": {
+      "schema": "OpsActivityLog",
+      "description": "Admin-only chronological execution activity feed"
+    },
+    "/authoritative_revenue_ledger/{entryId}": {
+      "schema": "AuthoritativeRevenueEntry",
+      "description": "Admin-only single authoritative revenue ledger entries"
+    },
+    "/first_money_partners/{partnerId}": {
+      "schema": "FirstMoneyPartner",
+      "description": "Seller partnership applications and signed commission agreements"
+    },
+    "/shareable_opportunities/{oppSlug}": {
+      "schema": "ShareableOpportunity",
+      "description": "Public approved commercial opportunity pages without PII"
+    },
+    "/first_money_inquiries/{inquiryId}": {
+      "schema": "FirstMoneyInquiry",
+      "description": "Consent-gated buyer inquiries protected by owner/admin PII isolation"
+    },
+    "/deal_connector_requirements/{reqId}": {
+      "schema": "DealConnectorRequirement",
+      "description": "AI Deal Connector 2070 synced selling requirements (admin-only)"
+    },
+    "/deal_connector_deals/{dealId}": {
+      "schema": "DealConnectorDeal",
+      "description": "AI Deal Connector 2070 persistent 10-stage deal records (admin-only)"
+    },
+    "/deal_connector_messages/{msgId}": {
+      "schema": "DealConnectorMessage",
+      "description": "AI Deal Connector 2070 human-approved communication drafts (admin-only)"
+    },
+    "/global_opportunities/{oppId}": {
+      "schema": "GlobalOpportunity",
+      "description": "Three-Broker Agent One Global Scout verified opportunities"
+    },
+    "/global_suppliers/{supplierId}": {
+      "schema": "GlobalSupplier",
+      "description": "Three-Broker verified global suppliers (admin-only)"
+    },
+    "/global_buyers/{buyerId}": {
+      "schema": "GlobalBuyer",
+      "description": "Three-Broker qualified business buyers with consent (admin-only)"
+    },
+    "/customer_requirements/{reqId}": {
+      "schema": "CustomerRequirement",
+      "description": "Three-Broker Agent Two Customer Hunter buying requirements (admin-only)"
+    },
+    "/opportunity_matches/{matchId}": {
+      "schema": "OpportunityMatch",
+      "description": "Three-Broker supply-demand match records (admin-only)"
+    },
+    "/broker_deals/{dealId}": {
+      "schema": "BrokerDeal",
+      "description": "Three-Broker Agent Three active brokerage deals (admin-only)"
+    },
+    "/broker_messages/{msgId}": {
+      "schema": "BrokerMessage",
+      "description": "Three-Broker human-approved buyer/seller outreach drafts (admin-only)"
+    },
+    "/commission_agreements/{agreementId}": {
+      "schema": "CommissionAgreement",
+      "description": "Three-Broker commission fee agreements (admin-only)"
+    },
+    "/commission_ledger/{ledgerId}": {
+      "schema": "CommissionLedgerRecord",
+      "description": "Three-Broker commission payout & verification ledger (admin-only)"
+    },
+    "/agent_jobs/{jobId}": {
+      "schema": "AgentJob",
+      "description": "Three-Broker durable inter-agent job queue (admin-only)"
+    },
+    "/agent_activity_logs/{logId}": {
+      "schema": "AgentActivityLog",
+      "description": "Three-Broker immutable agent execution audit logs (admin-only)"
+    },
+    "/source_registry/{sourceId}": {
+      "schema": "SourceRegistryEntry",
+      "description": "Three-Broker source reliability and quota registry (admin-only)"
+    },
+    "/agent_performance/{agentKey}": {
+      "schema": "AgentPerformanceMetric",
+      "description": "Three-Broker agent operational state and throughput (admin-only)"
+    },
+    "/autonomous_workers/{workerKey}": {
+      "schema": "AutonomousWorker",
+      "description": "Autonomous backend workers (admin-only)"
+    },
+    "/autonomous_job_queue/{jobUid}": {
+      "schema": "AutonomousJob",
+      "description": "Persistent autonomous job queue (admin-only)"
+    },
+    "/autonomous_job_history/{historyUid}": {
+      "schema": "AutonomousJobHistoryEntry",
+      "description": "Autonomous job execution history (admin-only)"
+    },
+    "/inventory_acquisition/{acqUid}": {
+      "schema": "InventoryAcquisitionRecord",
+      "description": "Inventory acquisition tracking (admin-only)"
+    },
+    "/inventory_growth_metrics/{metricDate}": {
+      "schema": "InventoryGrowthMetric",
+      "description": "Real daily inventory growth metrics (admin-only)"
+    },
+    "/product_source_registry/{sourceKey}": {
+      "schema": "ProductSourceRegistryEntry",
+      "description": "Authorized product source registry (admin-only)"
+    },
+    "/product_verification/{verUid}": {
+      "schema": "ProductVerificationRecord",
+      "description": "Product verification audit log (admin-only)"
+    },
+    "/supplier_registry/{supplierUid}": {
+      "schema": "SupplierRegistryEntry",
+      "description": "Supplier discovery & verification registry (admin-only)"
+    },
+    "/buyer_demand_signals/{signalUid}": {
+      "schema": "BuyerDemandSignal",
+      "description": "Buyer search & demand signals (admin-only)"
+    },
+    "/commercial_matches/{matchUid}": {
+      "schema": "CommercialMatchRecord",
+      "description": "Commercial match opportunities (admin-only)"
+    },
+    "/seller_acquisition/{leadUid}": {
+      "schema": "SellerAcquisitionLead",
+      "description": "Seller invitation pipeline (admin-only)"
+    },
+    "/autonomous_heartbeats/{heartbeatUid}": {
+      "schema": "AutonomousHeartbeat",
+      "description": "Watchdog heartbeats (admin-only)"
+    },
+    "/autonomous_errors/{errorUid}": {
+      "schema": "AutonomousErrorRecord",
+      "description": "Autonomous runtime error escalations (admin-only)"
+    },
+    "/system_health/{healthId}": {
+      "schema": "SystemHealthSnapshot",
+      "description": "System health status snapshot (admin-only)"
+    },
+    "/revenue_transactions/{txUid}": {
+      "schema": "RevenueTransactionRecord",
+      "description": "Confirmed cash revenue transactions (admin-only)"
+    }
+  }
+}
